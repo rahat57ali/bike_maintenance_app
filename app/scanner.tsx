@@ -41,13 +41,13 @@ export default function Scanner() {
         <Pressable onPress={capture} style={{ backgroundColor: theme.colors.text, borderColor: "rgba(255,255,255,0.45)", borderRadius: 34, borderWidth: 7, height: 68, width: 68 }} />
       </SafeAreaView>
       {reviewing && (
-        <View style={{ backgroundColor: theme.colors.elevated, borderTopLeftRadius: 24, borderTopRightRadius: 24, bottom: 0, gap: 18, left: 0, padding: 22, position: "absolute", right: 0 }}>
+        <View style={{ backgroundColor: theme.colors.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24, bottom: 0, gap: 18, left: 0, padding: 22, position: "absolute", right: 0 }}>
           <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.display, fontSize: 25, letterSpacing: 3 }}>REVIEW SCAN</Text>
           <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 10 }}>Enter or correct the values visible in the captured image.</Text>
           <FormField label="Odometer reading" keyboardType="numeric" onChangeText={setOdometer} value={odometer} />
           <FormField label="Price per litre" keyboardType="decimal-pad" onChangeText={setPrice} value={price} />
           <FormField label="Litres" keyboardType="decimal-pad" onChangeText={setLitres} value={litres} />
-          <Pressable onPress={confirm} style={{ backgroundColor: theme.colors.card, borderColor: theme.colors.cardBorder, borderRadius: 14, borderWidth: 0.5, padding: 16 }}><Text style={{ color: theme.colors.text, fontFamily: theme.fonts.display, fontSize: 16, letterSpacing: 3, textAlign: "center" }}>CONFIRM & CONTINUE</Text></Pressable>
+          <Pressable onPress={confirm} style={{ backgroundColor: "#E5E5EA", borderRadius: 14, padding: 16 }}><Text style={{ color: "#000000", fontFamily: theme.fonts.display, fontSize: 16, letterSpacing: 3, textAlign: "center" }}>CONFIRM & CONTINUE</Text></Pressable>
           <Pressable onPress={() => setReviewing(false)}><Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, textAlign: "center" }}>Re-scan</Text></Pressable>
         </View>
       )}

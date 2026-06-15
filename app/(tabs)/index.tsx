@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BrandMark } from "@/components/BrandHeader";
+import { FilterPills } from "@/components/FilterPills";
 import { GlassCard } from "@/components/GlassCard";
 import { theme } from "@/constants/theme";
 import { useBikeStore } from "@/store/bikeStore";
@@ -28,8 +29,13 @@ export default function Dashboard() {
 
   return (
     <SafeAreaView style={{ backgroundColor: theme.colors.background, flex: 1 }}>
-      <LinearGradient colors={["rgba(255,255,255,0.13)", "#090c0a", theme.colors.background]} locations={[0, 0.3, 0.72]} style={{ flex: 1 }}>
-        <View style={{ flex: 1, paddingHorizontal: 18, paddingTop: 9 }}>
+      <View style={{ flex: 1 }}>
+        <View style={{ left: 14, position: "absolute", right: 0, top: 34 }}>
+          <Text style={{ color: "rgba(255,255,255,0.18)", fontFamily: theme.fonts.semibold, fontSize: 88, letterSpacing: -6, lineHeight: 92 }}>Garage</Text>
+          <LinearGradient colors={["transparent", theme.colors.background]} style={{ bottom: 0, height: 58, left: 0, position: "absolute", right: 0 }} />
+        </View>
+        <View style={{ flex: 1, paddingTop: 9 }}>
+          <View style={{ paddingHorizontal: 18 }}>
           <View style={{ alignItems: "center", flexDirection: "row", gap: 12 }}>
             <BrandMark size={45} />
             <View style={{ flex: 1 }}>
@@ -40,21 +46,26 @@ export default function Dashboard() {
               <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.regular, fontSize: 10 }}>Edit</Text>
             </Pressable>
           </View>
+          </View>
 
-          <View style={{ height: 325, marginHorizontal: -18, marginTop: 4 }}>
-            <LinearGradient colors={["rgba(255,255,255,0.09)", "transparent"]} style={{ borderRadius: 180, height: 260, left: "8%", position: "absolute", right: "8%", top: 25 }} />
-            <Image resizeMode="contain" source={bikeImage} style={{ height: 300, left: -65, position: "absolute", top: 0, width: "132%" }} />
-            <LinearGradient colors={["transparent", "rgba(3,5,4,0.96)"]} style={{ bottom: 0, height: 115, left: -18, position: "absolute", right: -18 }} />
-            <View style={{ alignItems: "flex-end", bottom: 8, flexDirection: "row", gap: 10, left: 4, position: "absolute" }}>
+          <View style={{ marginTop: 22 }}>
+            <FilterPills />
+          </View>
+
+          <View style={{ height: 300, marginTop: 2 }}>
+            <Image resizeMode="contain" source={bikeImage} style={{ height: 280, left: -52, position: "absolute", top: 0, width: "128%" }} />
+            <LinearGradient colors={["transparent", theme.colors.background]} start={{ x: 0.72, y: 0 }} end={{ x: 1, y: 0 }} style={{ bottom: 25, position: "absolute", right: 0, top: 0, width: 105 }} />
+            <LinearGradient colors={["transparent", theme.colors.background]} style={{ bottom: 0, height: 105, left: 0, position: "absolute", right: 0 }} />
+            <View style={{ alignItems: "flex-end", bottom: 4, flexDirection: "row", gap: 10, left: 18, position: "absolute" }}>
               <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.light, fontSize: 79, letterSpacing: -6, lineHeight: 80 }}>{Math.round(score)}</Text>
               <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 28, marginBottom: 10 }}>%</Text>
               <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 11, marginBottom: 13 }}>Health score</Text>
             </View>
           </View>
 
-          <View style={{ alignItems: "stretch", flexDirection: "row", gap: 8, height: 155 }}>
+          <View style={{ alignItems: "center", flexDirection: "row", gap: 8, height: 160, paddingHorizontal: 18 }}>
             <SideMetric label="Mileage" value={formatKm(currentKm)} />
-            <GlassCard style={{ backgroundColor: "rgba(31,42,38,0.96)", borderRadius: 18, flex: 1.12, justifyContent: "space-between", padding: 15 }}>
+            <GlassCard style={{ backgroundColor: theme.colors.elevated, borderRadius: 16, flex: 1.12, height: 160, justifyContent: "space-between", padding: 15 }}>
               <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.regular, fontSize: 13, textAlign: "center" }}>Next service</Text>
               <View>
                 <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 9, textAlign: "center" }}>Days away</Text>
@@ -66,19 +77,19 @@ export default function Dashboard() {
           </View>
 
           <View style={{ alignItems: "center", marginTop: 18 }}>
-            <View style={{ backgroundColor: score < 10 ? theme.colors.alert : "rgba(192,98,47,0.78)", borderRadius: 20, paddingHorizontal: 15, paddingVertical: 6 }}>
-              <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.regular, fontSize: 10 }}>{score < 10 ? "Oil change due now" : "Oil change due soon"}</Text>
+            <View style={{ backgroundColor: theme.colors.alert, borderRadius: 20, paddingHorizontal: 15, paddingVertical: 6 }}>
+              <Text style={{ color: "#000000", fontFamily: theme.fonts.semibold, fontSize: 10 }}>{score < 10 ? "Oil change due now" : "Oil change due soon"}</Text>
             </View>
           </View>
         </View>
-      </LinearGradient>
+      </View>
     </SafeAreaView>
   );
 }
 
 function SideMetric({ label, value }: { label: string; value: string }) {
   return (
-    <View style={{ borderColor: theme.colors.divider, borderRadius: 18, borderWidth: 0.5, flex: 1, justifyContent: "space-between", opacity: 0.48, padding: 13 }}>
+    <View style={{ backgroundColor: theme.colors.surface, borderColor: theme.colors.cardBorder, borderRadius: 16, borderWidth: 1, flex: 1, height: 120, justifyContent: "space-between", opacity: 0.72, padding: 13 }}>
       <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.regular, fontSize: 11, textAlign: "center" }}>{label}</Text>
       <View>
         <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 8, textAlign: "center" }}>Total</Text>

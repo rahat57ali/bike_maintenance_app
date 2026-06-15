@@ -33,7 +33,7 @@ export default function History() {
       <ScrollView contentContainerStyle={{ gap: 18, padding: 18, paddingBottom: 100 }}>
         <View style={{ alignItems: "center", flexDirection: "row", justifyContent: "space-between" }}>
           <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.display, fontSize: 32, letterSpacing: 4 }}>HISTORY</Text>
-          <Pressable onPress={rotateFilter}><Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 9, letterSpacing: 2 }}>FILTER: {filter.toUpperCase()} ▾</Text></Pressable>
+          <Pressable onPress={rotateFilter} style={{ backgroundColor: theme.colors.selected, borderColor: theme.colors.selectedBorder, borderRadius: theme.radii.pill, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8 }}><Text style={{ color: theme.colors.text, fontFamily: theme.fonts.regular, fontSize: 9, letterSpacing: 2 }}>FILTER: {filter.toUpperCase()} ▾</Text></Pressable>
         </View>
         <GlassCard><PriceTrendChart logs={fuelLogs} /></GlassCard>
         {Object.entries(groups).map(([month, entries]) => (

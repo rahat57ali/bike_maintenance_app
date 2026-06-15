@@ -11,10 +11,9 @@ export function GlassCard({ children, style, ...props }: PropsWithChildren<ViewP
           backgroundColor: theme.colors.card,
           borderColor: theme.colors.cardBorder,
           borderRadius: theme.radii.card,
-          borderWidth: 0.5,
+          borderWidth: 1,
           overflow: "hidden",
           padding: theme.spacing.lg,
-          ...theme.shadow,
         },
         style,
       ]}

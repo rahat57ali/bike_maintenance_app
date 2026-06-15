@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/branding/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0b0e1a"
+      "backgroundColor": "#000000"
     },
     "assetBundlePatterns": [
       "**/*"
@@ -27,7 +27,7 @@
         "expo-notifications",
         {
           "icon": "./assets/branding/notification-icon.png",
-          "color": "#c0622f",
+          "color": "#FF9F0A",
           "sounds": []
         }
       ]
@@ -39,7 +39,7 @@
       "package": "com.bikelogapp",
       "adaptiveIcon": {
         "foregroundImage": "./assets/branding/adaptive-icon.png",
-        "backgroundColor": "#0b0e1a"
+        "backgroundColor": "#000000"
       },
       "permissions": [
         "CAMERA",

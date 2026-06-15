@@ -18,7 +18,7 @@ export function EntryRow({ entry }: { entry: Entry }) {
     <Pressable onLongPress={remove}>
       <GlassCard style={{ alignItems: "center", flexDirection: "row", gap: 12, marginBottom: 10, padding: 13 }}>
         <View style={{ alignItems: "center", backgroundColor: theme.colors.divider, borderRadius: 16, height: 32, justifyContent: "center", width: 32 }}>
-          <Text style={{ color: theme.colors.accent, fontSize: 15 }}>{entry.type === "fuel" ? "F" : "O"}</Text>
+          <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: 11 }}>{entry.type === "fuel" ? "F" : "O"}</Text>
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.display, fontSize: 20, letterSpacing: 1 }}>{formatKm(entry.odometerKm)}</Text>

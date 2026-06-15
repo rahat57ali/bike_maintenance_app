@@ -50,10 +50,10 @@ export default function AddEntry() {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ gap: 20, padding: 18, paddingBottom: 100 }} keyboardShouldPersistTaps="handled">
           <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.display, fontSize: 32, letterSpacing: 4 }}>LOG ENTRY</Text>
-          <View style={{ backgroundColor: theme.colors.card, borderRadius: theme.radii.pill, flexDirection: "row", padding: 4 }}>
+          <View style={{ backgroundColor: theme.colors.elevated, borderRadius: theme.radii.pill, flexDirection: "row", padding: 6 }}>
             {(["fuel", "oil"] as const).map((item) => (
-              <Pressable key={item} onPress={() => setType(item)} style={{ backgroundColor: type === item ? theme.colors.divider : "transparent", borderBottomColor: type === item ? theme.colors.accent : "transparent", borderBottomWidth: 1, borderRadius: theme.radii.pill, flex: 1, padding: 12 }}>
-                <Text style={{ color: type === item ? theme.colors.text : theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 10, letterSpacing: 2, textAlign: "center" }}>{item === "fuel" ? "FUEL FILL" : "OIL CHANGE"}</Text>
+              <Pressable key={item} onPress={() => setType(item)} style={{ backgroundColor: type === item ? "#E5E5EA" : "transparent", borderRadius: theme.radii.pill, flex: 1, padding: 12 }}>
+                <Text style={{ color: type === item ? "#000000" : theme.colors.secondary, fontFamily: type === item ? theme.fonts.semibold : theme.fonts.regular, fontSize: 10, letterSpacing: 2, textAlign: "center" }}>{item === "fuel" ? "FUEL FILL" : "OIL CHANGE"}</Text>
               </Pressable>
             ))}
           </View>
@@ -75,8 +75,8 @@ export default function AddEntry() {
           <Pressable onPress={() => router.push("/scanner")} style={{ borderColor: theme.colors.cardBorder, borderRadius: 14, borderStyle: "dashed", borderWidth: 1, padding: 15 }}>
             <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 10, letterSpacing: 2, textAlign: "center" }}>SCAN WITH CAMERA</Text>
           </Pressable>
-          <Pressable onPress={save} style={{ backgroundColor: "rgba(255,255,255,0.09)", borderColor: "rgba(255,255,255,0.2)", borderRadius: 14, borderWidth: 0.5, padding: 17 }}>
-            <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.display, fontSize: 17, letterSpacing: 3, textAlign: "center" }}>SAVE ENTRY</Text>
+          <Pressable onPress={save} style={{ backgroundColor: "#E5E5EA", borderRadius: 14, padding: 17 }}>
+            <Text style={{ color: "#000000", fontFamily: theme.fonts.display, fontSize: 17, letterSpacing: 3, textAlign: "center" }}>SAVE ENTRY</Text>
           </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
