@@ -1,0 +1,13 @@
+{
+  "cli": {
+    "version": ">= 10.4.1"
+  },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    }
+  }
+}

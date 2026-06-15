@@ -1,0 +1,30 @@
+export const theme = {
+  colors: {
+    background: "#030504",
+    elevated: "#111714",
+    card: "rgba(22,29,26,0.74)",
+    cardBorder: "rgba(255,255,255,0.10)",
+    accent: "#e8d5b0",
+    alert: "#c0622f",
+    text: "rgba(255,255,255,0.92)",
+    secondary: "rgba(255,255,255,0.40)",
+    muted: "rgba(255,255,255,0.22)",
+    divider: "rgba(255,255,255,0.08)",
+    success: "rgba(232,213,176,0.72)",
+  },
+  spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 },
+  radii: { small: 12, card: 20, hero: 24, pill: 999 },
+  fonts: {
+    display: "BebasNeue_400Regular",
+    light: "Inter_300Light",
+    regular: "Inter_400Regular",
+    semibold: "Inter_600SemiBold",
+  },
+  shadow: {
+    shadowColor: "#000",
+    shadowOpacity: 0.5,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
+  },
+} as const;
