@@ -20,14 +20,8 @@ interface BikeState {
 const initialData = {
   profile: { name: "Honda CD70 Pridor", cc: 100, purchaseYear: "2022" },
   settings: { oilIntervalKm: 1500, tankCapacityLitres: 3.8 },
-  fuelLogs: [
-    { id: "f3", odometerKm: 3420, pricePerLitre: 275, litres: 4.4, totalCost: 1210, loggedAt: "2026-06-14T10:00:00.000Z" },
-    { id: "f2", odometerKm: 3264, pricePerLitre: 273, litres: 4.2, totalCost: 1146.6, loggedAt: "2026-06-07T10:00:00.000Z" },
-    { id: "f1", odometerKm: 3100, pricePerLitre: 271, litres: 4.1, totalCost: 1111.1, loggedAt: "2026-05-30T10:00:00.000Z" },
-  ] satisfies FuelLog[],
-  oilChanges: [
-    { id: "o1", odometerKm: 3080, oilBrand: "Mobil 4T 10W-40", notes: "Filter cleaned", loggedAt: "2026-06-01T10:00:00.000Z" },
-  ] satisfies OilChange[],
+  fuelLogs: [] satisfies FuelLog[],
+  oilChanges: [] satisfies OilChange[],
 };
 
 let state: BikeState;

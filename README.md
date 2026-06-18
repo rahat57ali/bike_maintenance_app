@@ -1,6 +1,6 @@
 # Farazio Moto
 
-Offline-first single-bike fuel and oil-change tracker built with Expo Router.
+Offline-first personal motorcycle maintenance tracker built with Expo Router.
 
 ## Run
 
@@ -9,6 +9,5 @@ npm install
 npm start
 ```
 
-The app includes a four-tab dashboard, entry logging, price history, garage
-settings, predictive oil-change health, local persistence, notifications, and
-a camera-assisted review flow.
+The app tracks fuel fills, oil changes, service health, history, and bike profile
+settings for a single Honda CD70 Pridor-style motorcycle.

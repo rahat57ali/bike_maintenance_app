@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { router } from "expo-router";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FormField } from "@/components/FormField";
@@ -14,6 +15,9 @@ export default function Scanner() {
   const [odometer, setOdometer] = useState("");
   const [price, setPrice] = useState("");
   const [litres, setLitres] = useState("");
+  const odometerInputRef = useRef<TextInput>(null);
+  const priceInputRef = useRef<TextInput>(null);
+  const litresInputRef = useRef<TextInput>(null);
 
   if (!permission?.granted) {
     return (
@@ -41,15 +45,49 @@ export default function Scanner() {
         <Pressable onPress={capture} style={{ backgroundColor: theme.colors.text, borderColor: "rgba(255,255,255,0.45)", borderRadius: 34, borderWidth: 7, height: 68, width: 68 }} />
       </SafeAreaView>
       {reviewing && (
-        <View style={{ backgroundColor: theme.colors.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24, bottom: 0, gap: 18, left: 0, padding: 22, position: "absolute", right: 0 }}>
+        <KeyboardAwareScrollView
+          contentContainerStyle={{ backgroundColor: theme.colors.panel, borderTopLeftRadius: 24, borderTopRightRadius: 24, gap: 18, padding: 22 }}
+          enableOnAndroid
+          extraHeight={120}
+          extraScrollHeight={80}
+          keyboardOpeningTime={0}
+          keyboardShouldPersistTaps="handled"
+          style={{ bottom: 0, left: 0, position: "absolute", right: 0 }}
+        >
           <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.display, fontSize: 25, letterSpacing: 3 }}>REVIEW SCAN</Text>
           <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 10 }}>Enter or correct the values visible in the captured image.</Text>
-          <FormField label="Odometer reading" keyboardType="numeric" onChangeText={setOdometer} value={odometer} />
-          <FormField label="Price per litre" keyboardType="decimal-pad" onChangeText={setPrice} value={price} />
-          <FormField label="Litres" keyboardType="decimal-pad" onChangeText={setLitres} value={litres} />
+          <FormField
+            ref={odometerInputRef}
+            blurOnSubmit={false}
+            keyboardType="numeric"
+            label="Odometer reading"
+            onChangeText={setOdometer}
+            onSubmitEditing={() => priceInputRef.current?.focus()}
+            returnKeyType="next"
+            value={odometer}
+          />
+          <FormField
+            ref={priceInputRef}
+            blurOnSubmit={false}
+            keyboardType="decimal-pad"
+            label="Price per litre"
+            onChangeText={setPrice}
+            onSubmitEditing={() => litresInputRef.current?.focus()}
+            returnKeyType="next"
+            value={price}
+          />
+          <FormField
+            ref={litresInputRef}
+            keyboardType="decimal-pad"
+            label="Litres"
+            onChangeText={setLitres}
+            onSubmitEditing={confirm}
+            returnKeyType="done"
+            value={litres}
+          />
           <Pressable onPress={confirm} style={{ backgroundColor: "#E5E5EA", borderRadius: 14, padding: 16 }}><Text style={{ color: "#000000", fontFamily: theme.fonts.display, fontSize: 16, letterSpacing: 3, textAlign: "center" }}>CONFIRM & CONTINUE</Text></Pressable>
           <Pressable onPress={() => setReviewing(false)}><Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, textAlign: "center" }}>Re-scan</Text></Pressable>
-        </View>
+        </KeyboardAwareScrollView>
       )}
     </View>
   );

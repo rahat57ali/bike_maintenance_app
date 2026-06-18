@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Pressable, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { FormField } from "@/components/FormField";
@@ -21,6 +22,12 @@ export default function AddEntry() {
   const addFuelLog = useBikeStore((state) => state.addFuelLog);
   const addOilChange = useBikeStore((state) => state.addOilChange);
   const calculated = Number(price) * Number(litres);
+  const odometerRef = useRef<TextInput>(null);
+  const priceRef = useRef<TextInput>(null);
+  const litresRef = useRef<TextInput>(null);
+  const totalRef = useRef<TextInput>(null);
+  const brandRef = useRef<TextInput>(null);
+  const notesRef = useRef<TextInput>(null);
 
   useEffect(() => {
     if (params.odometer) setOdometer(params.odometer);
@@ -41,45 +48,123 @@ export default function AddEntry() {
     } else {
       addOilChange({ id, odometerKm: km, oilBrand: brand.trim(), notes: notes.trim(), loggedAt });
     }
-    setOdometer(""); setPrice(""); setLitres(""); setTotal(""); setBrand(""); setNotes("");
+    setOdometer("");
+    setPrice("");
+    setLitres("");
+    setTotal("");
+    setBrand("");
+    setNotes("");
     router.replace("/");
   };
 
   return (
     <SafeAreaView style={{ backgroundColor: theme.colors.background, flex: 1 }}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ gap: 20, padding: 18, paddingBottom: 100 }} keyboardShouldPersistTaps="handled">
-          <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.display, fontSize: 32, letterSpacing: 4 }}>LOG ENTRY</Text>
+      <KeyboardAwareScrollView
+        contentContainerStyle={{ gap: 20, padding: 20, paddingBottom: 280 }}
+        enableOnAndroid
+        extraHeight={140}
+        extraScrollHeight={90}
+        keyboardDismissMode="interactive"
+        keyboardOpeningTime={0}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+          <View>
+            <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 10, letterSpacing: 2 }}>FARAZIO MOTO</Text>
+            <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: 30, letterSpacing: -1, marginTop: 5 }}>Log entry</Text>
+          </View>
+
           <View style={{ backgroundColor: theme.colors.elevated, borderRadius: theme.radii.pill, flexDirection: "row", padding: 6 }}>
             {(["fuel", "oil"] as const).map((item) => (
               <Pressable key={item} onPress={() => setType(item)} style={{ backgroundColor: type === item ? "#E5E5EA" : "transparent", borderRadius: theme.radii.pill, flex: 1, padding: 12 }}>
-                <Text style={{ color: type === item ? "#000000" : theme.colors.secondary, fontFamily: type === item ? theme.fonts.semibold : theme.fonts.regular, fontSize: 10, letterSpacing: 2, textAlign: "center" }}>{item === "fuel" ? "FUEL FILL" : "OIL CHANGE"}</Text>
+                <Text style={{ color: type === item ? "#000000" : theme.colors.secondary, fontFamily: type === item ? theme.fonts.semibold : theme.fonts.regular, fontSize: 11, textAlign: "center" }}>{item === "fuel" ? "Fuel fill" : "Oil change"}</Text>
               </Pressable>
             ))}
           </View>
+
           <GlassCard style={{ gap: 23 }}>
-            <FormField label="Current odometer (km)" keyboardType="numeric" onChangeText={setOdometer} placeholder="0 km" value={odometer} />
+            <FormField
+              ref={odometerRef}
+              blurOnSubmit={false}
+              keyboardType="numeric"
+              label="Current odometer (km)"
+              onChangeText={setOdometer}
+              onSubmitEditing={() => (type === "fuel" ? priceRef.current?.focus() : brandRef.current?.focus())}
+              placeholder="0 km"
+              returnKeyType="next"
+              value={odometer}
+            />
             {type === "fuel" ? (
               <>
-                <FormField label="Price per litre (Rs.)" keyboardType="decimal-pad" onChangeText={setPrice} placeholder="0" value={price} />
-                <FormField label="Litres filled" keyboardType="decimal-pad" onChangeText={setLitres} placeholder="0.0" value={litres} />
-                <FormField label="Total cost (Rs.)" keyboardType="decimal-pad" onChangeText={setTotal} placeholder={calculated ? formatCurrency(calculated) : "Auto-calculated"} value={total} />
+                <FormField
+                  ref={priceRef}
+                  blurOnSubmit={false}
+                  keyboardType="decimal-pad"
+                  label="Price per litre (Rs.)"
+                  onChangeText={setPrice}
+                  onSubmitEditing={() => litresRef.current?.focus()}
+                  placeholder="0"
+                  returnKeyType="next"
+                  value={price}
+                />
+                <FormField
+                  ref={litresRef}
+                  blurOnSubmit={false}
+                  keyboardType="decimal-pad"
+                  label="Litres filled"
+                  onChangeText={setLitres}
+                  onSubmitEditing={() => totalRef.current?.focus()}
+                  placeholder="0.0"
+                  returnKeyType="next"
+                  value={litres}
+                />
+                <FormField
+                  ref={totalRef}
+                  keyboardType="decimal-pad"
+                  label="Total cost (Rs.)"
+                  onChangeText={setTotal}
+                  onSubmitEditing={save}
+                  placeholder={calculated ? formatCurrency(calculated) : "Auto-calculated"}
+                  returnKeyType="done"
+                  value={total}
+                />
               </>
             ) : (
               <>
-                <FormField label="Oil brand / type" onChangeText={setBrand} placeholder="Mobil 4T 10W-40" value={brand} />
-                <FormField label="Notes (optional)" multiline numberOfLines={3} onChangeText={setNotes} placeholder="Service notes" style={{ fontSize: 16, minHeight: 62, textAlignVertical: "top" }} value={notes} />
+                <FormField
+                  ref={brandRef}
+                  blurOnSubmit={false}
+                  label="Oil brand / type"
+                  onChangeText={setBrand}
+                  onSubmitEditing={() => notesRef.current?.focus()}
+                  placeholder="Honda 20W-40"
+                  returnKeyType="next"
+                  value={brand}
+                />
+                <FormField
+                  ref={notesRef}
+                  blurOnSubmit
+                  label="Notes (optional)"
+                  multiline
+                  numberOfLines={3}
+                  onChangeText={setNotes}
+                  onSubmitEditing={save}
+                  placeholder="Service notes"
+                  returnKeyType="done"
+                  style={{ fontSize: 16, minHeight: 62, textAlignVertical: "top" }}
+                  value={notes}
+                />
               </>
             )}
           </GlassCard>
-          <Pressable onPress={() => router.push("/scanner")} style={{ borderColor: theme.colors.cardBorder, borderRadius: 14, borderStyle: "dashed", borderWidth: 1, padding: 15 }}>
-            <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 10, letterSpacing: 2, textAlign: "center" }}>SCAN WITH CAMERA</Text>
+
+          <Pressable onPress={() => router.push("/scanner")} style={{ borderColor: theme.colors.cardBorder, borderRadius: 16, borderStyle: "dashed", borderWidth: 1, padding: 15 }}>
+            <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 11, textAlign: "center" }}>SCAN WITH CAMERA</Text>
           </Pressable>
-          <Pressable onPress={save} style={{ backgroundColor: "#E5E5EA", borderRadius: 14, padding: 17 }}>
-            <Text style={{ color: "#000000", fontFamily: theme.fonts.display, fontSize: 17, letterSpacing: 3, textAlign: "center" }}>SAVE ENTRY</Text>
+          <Pressable onPress={save} style={{ backgroundColor: "#E5E5EA", borderRadius: 16, padding: 17 }}>
+            <Text style={{ color: "#000000", fontFamily: theme.fonts.semibold, fontSize: 13, textAlign: "center" }}>SAVE ENTRY</Text>
           </Pressable>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }

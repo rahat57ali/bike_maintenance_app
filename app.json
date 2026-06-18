@@ -22,14 +22,6 @@
         {
           "cameraPermission": "Allow Farazio Moto to access the camera for odometer and pump scans."
         }
-      ],
-      [
-        "expo-notifications",
-        {
-          "icon": "./assets/branding/notification-icon.png",
-          "color": "#FF9F0A",
-          "sounds": []
-        }
       ]
     ],
     "experiments": {
@@ -42,8 +34,7 @@
         "backgroundColor": "#000000"
       },
       "permissions": [
-        "CAMERA",
-        "POST_NOTIFICATIONS"
+        "CAMERA"
       ]
     }
   }
