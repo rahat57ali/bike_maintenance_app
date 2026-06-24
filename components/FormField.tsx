@@ -14,12 +14,16 @@ export const FormField = forwardRef<TextInput, FormFieldProps>(({ label, style, 
       <View
         style={{
           backgroundColor: focused ? "#1A1A1A" : "#141414",
-          borderColor: focused ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.08)",
+          borderColor: focused ? theme.colors.cardBorderStrong : theme.colors.cardBorder,
           borderRadius: 16,
           borderWidth: 1,
           minHeight: props.multiline ? 104 : 58,
           paddingHorizontal: 15,
           paddingVertical: props.multiline ? 12 : 0,
+          shadowColor: "#000",
+          shadowOffset: { width: 0, height: 6 },
+          shadowOpacity: focused ? 0.34 : 0.18,
+          shadowRadius: focused ? 12 : 8,
         }}
       >
         <TextInput

@@ -1,15 +1,16 @@
-import { useMemo } from "react";
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from "react-native-svg";
 
 import { BrandMark } from "@/components/BrandHeader";
 import { GlassCard } from "@/components/GlassCard";
 import { theme } from "@/constants/theme";
 import { useBikeStore } from "@/store/bikeStore";
-import { formatCurrency, formatKm } from "@/utils/formatting";
-import { computeAvgDailyKm, getDaysUntilOilChange } from "@/utils/predictions";
+import { Entry, FuelLog, OilChange } from "@/store/types";
+import { formatCurrency, formatKm, formatShortDate } from "@/utils/formatting";
+import { computeAvgDailyKm, getDaysUntilOilChange, getMaintenanceScore } from "@/utils/predictions";
 
 const bikeImage = require("../../assets/bike/pridor-hero.png");
 
@@ -23,68 +24,89 @@ export default function Dashboard() {
   const kmSinceOil = Math.max(currentKm - lastOilKm, 0);
   const rawRemaining = lastOilKm + settings.oilIntervalKm - currentKm;
   const remaining = Math.max(rawRemaining, 0);
-  const avgDaily = useMemo(() => computeAvgDailyKm([...fuelLogs, ...oilChanges]), [fuelLogs, oilChanges]);
+  const avgDaily = computeAvgDailyKm([...fuelLogs, ...oilChanges]);
   const days = getDaysUntilOilChange(lastOilKm, settings.oilIntervalKm, avgDaily, currentKm);
   const lastFuel = fuelLogs[0];
   const hasData = fuelLogs.length > 0 || oilChanges.length > 0;
   const hasOilBaseline = oilChanges.length > 0;
-  const monthlyFuelSpend = useMemo(() => {
-    const now = new Date();
-    return fuelLogs.reduce((sum, log) => {
-      const date = new Date(log.loggedAt);
-      return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth()
-        ? sum + log.totalCost
-        : sum;
-    }, 0);
-  }, [fuelLogs]);
+  const monthlyFuelSpend = getMonthlyFuelSpend(fuelLogs);
   const serviceState = getServiceState({ days, hasOilBaseline, rawRemaining, remaining });
+  const healthScore = hasOilBaseline ? getMaintenanceScore(lastOilKm, settings.oilIntervalKm, currentKm) : 0;
+  const healthSegments = Math.max(0, Math.min(10, Math.round(healthScore / 10)));
+  const serviceProgress = settings.oilIntervalKm > 0 ? Math.max(0, Math.min(1, kmSinceOil / settings.oilIntervalKm)) : 0;
+  const fuelEfficiency = getAverageFuelEfficiency(fuelLogs);
+  const recentEntries = getRecentEntries(fuelLogs, oilChanges);
 
   return (
     <SafeAreaView style={{ backgroundColor: theme.colors.background, flex: 1 }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 150 }} showsVerticalScrollIndicator={false}>
-        <View style={{ minHeight: 360 }}>
-          <View style={{ left: 18, position: "absolute", right: 0, top: 28 }}>
-            <Text style={{ color: "rgba(255,255,255,0.11)", fontFamily: theme.fonts.semibold, fontSize: 72, letterSpacing: -5 }}>Honda Pridor</Text>
-            <LinearGradient colors={["transparent", theme.colors.background]} style={{ bottom: 0, height: 58, left: 0, position: "absolute", right: 0 }} />
-          </View>
-
+      <ScrollView contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
+        <View style={{ minHeight: 316 }}>
           <View style={{ alignItems: "center", flexDirection: "row", gap: 12, paddingHorizontal: 20, paddingTop: 12 }}>
             <BrandMark size={44} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: 22, letterSpacing: -0.7 }}>{profile.name}</Text>
-              <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 11, marginTop: 2 }}>{profile.cc}cc · personal motorcycle</Text>
+              <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 11, marginTop: 2 }}>{profile.cc}cc - personal motorcycle</Text>
             </View>
-            <Pressable onPress={() => router.push("/garage")} style={{ backgroundColor: theme.colors.surface, borderRadius: 18, paddingHorizontal: 13, paddingVertical: 9 }}>
+            <Pressable
+              onPress={() => router.push("/garage")}
+              style={({ pressed }) => ({
+                backgroundColor: pressed ? theme.colors.elevated : theme.colors.surface,
+                borderColor: theme.colors.cardBorder,
+                borderRadius: 18,
+                borderWidth: 1,
+                opacity: pressed ? 0.84 : 1,
+                paddingHorizontal: 13,
+                paddingVertical: 9,
+              })}
+            >
               <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.regular, fontSize: 10 }}>Edit</Text>
             </Pressable>
           </View>
 
-          <View style={{ height: 285, marginTop: 10 }}>
-            <Image resizeMode="contain" source={bikeImage} style={{ height: 260, left: -54, position: "absolute", top: 0, width: "128%" }} />
-            <LinearGradient colors={["transparent", theme.colors.background]} start={{ x: 0.75, y: 0 }} end={{ x: 1, y: 0 }} style={{ bottom: 22, position: "absolute", right: 0, top: 0, width: 110 }} />
-            <LinearGradient colors={["transparent", theme.colors.background]} style={{ bottom: 0, height: 100, left: 0, position: "absolute", right: 0 }} />
+          <View style={{ height: 250, marginTop: 2, overflow: "hidden" }}>
+            <Text style={{ color: "rgba(255,255,255,0.04)", fontFamily: theme.fonts.display, fontSize: 88, left: 14, letterSpacing: 2, lineHeight: 94, position: "absolute", top: 28 }}>Honda Pridor</Text>
+            <GroundGlow />
+            <Image resizeMode="contain" source={bikeImage} style={{ height: 232, left: -54, position: "absolute", top: 8, width: "128%" }} />
+            <LinearGradient colors={["transparent", theme.colors.background]} end={{ x: 1, y: 0 }} start={{ x: 0.75, y: 0 }} style={{ bottom: 14, position: "absolute", right: 0, top: 0, width: 110 }} />
+            <LinearGradient colors={["transparent", theme.colors.background]} style={{ bottom: 0, height: 78, left: 0, position: "absolute", right: 0 }} />
           </View>
         </View>
 
         <View style={{ gap: 18, paddingHorizontal: 20 }}>
-          <StatusCard state={serviceState} />
+          <StatusCard filledSegments={healthSegments} state={serviceState} />
 
           <View style={{ alignItems: "center", flexDirection: "row", gap: 10 }}>
             <Metric label="Odometer" value={hasData ? formatKm(currentKm) : "No km"} />
-            <Metric label="Last petrol price" value={lastFuel ? `${formatCurrency(lastFuel.pricePerLitre)} / L` : "No fill"} featured />
+            <Metric efficiency={fuelEfficiency} featured label="Last petrol price" value={lastFuel ? `${formatCurrency(lastFuel.pricePerLitre)} / L` : "No fill"} />
             <Metric label="Spent this month" value={monthlyFuelSpend ? formatCurrency(monthlyFuelSpend) : "Rs. 0"} />
           </View>
+
+          <QuickActions />
+
+          <NextServiceCard days={days} progress={serviceProgress} remainingKm={remaining} />
+
+          <RecentLogs entries={recentEntries} />
 
           {!hasData && (
             <GlassCard style={{ gap: 12, padding: 16 }}>
               <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: 17 }}>Start tracking your bike</Text>
               <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 12, lineHeight: 18 }}>Add your first fuel fill or oil change to calculate service health, mileage, and refuel history.</Text>
-              <Pressable onPress={() => router.push("/add")} style={{ alignSelf: "flex-start", backgroundColor: "#E5E5EA", borderRadius: 16, paddingHorizontal: 16, paddingVertical: 10 }}>
+              <Pressable
+                onPress={() => router.push("/add")}
+                style={({ pressed }) => ({
+                  alignSelf: "flex-start",
+                  backgroundColor: theme.colors.chrome,
+                  borderRadius: 16,
+                  opacity: pressed ? 0.84 : 1,
+                  paddingHorizontal: 16,
+                  paddingVertical: 10,
+                  transform: [{ scale: pressed ? 0.98 : 1 }],
+                })}
+              >
                 <Text style={{ color: "#000", fontFamily: theme.fonts.semibold, fontSize: 12 }}>ADD FIRST ENTRY</Text>
               </Pressable>
             </GlassCard>
           )}
-
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -96,6 +118,23 @@ type ServiceState = {
   status: string;
   subtitle: string;
 };
+
+function getMonthlyFuelSpend(logs: FuelLog[]) {
+  const now = new Date();
+  return logs.reduce((sum, log) => {
+    const date = new Date(log.loggedAt);
+    return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() ? sum + log.totalCost : sum;
+  }, 0);
+}
+
+function getRecentEntries(fuelLogs: FuelLog[], oilChanges: OilChange[]) {
+  return [
+    ...fuelLogs.map((item) => ({ ...item, type: "fuel" as const })),
+    ...oilChanges.map((item) => ({ ...item, type: "oil" as const })),
+  ]
+    .sort((a, b) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime())
+    .slice(0, 3);
+}
 
 function getServiceState({
   days,
@@ -135,27 +174,211 @@ function getServiceState({
   return {
     borderColor: "rgba(255,255,255,0.10)",
     status: "You're good",
-    subtitle: `Next oil change in ${formatKm(remaining)}${days ? ` · ~${days} days` : ""}`,
+    subtitle: `Next oil change in ${formatKm(remaining)}${days ? ` - ~${days} days` : ""}`,
   };
 }
 
-function StatusCard({ state }: { state: ServiceState }) {
+function GroundGlow() {
   return (
-    <View style={{ backgroundColor: theme.colors.surface, borderColor: state.borderColor, borderRadius: 16, borderWidth: 1, gap: 6, paddingHorizontal: 16, paddingVertical: 15 }}>
+    <Svg height={120} pointerEvents="none" style={{ bottom: 8, left: 0, position: "absolute", right: 0 }} viewBox="0 0 360 120" width="100%">
+      <Defs>
+        <RadialGradient cx="50%" cy="100%" id="groundGlow" rx="50%" ry="50%">
+          <Stop offset="0%" stopColor="#e8d5b0" stopOpacity={0.07} />
+          <Stop offset="70%" stopColor="#e8d5b0" stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Ellipse cx={180} cy={104} fill="url(#groundGlow)" rx={172} ry={58} />
+    </Svg>
+  );
+}
+
+function StatusCard({ filledSegments, state }: { filledSegments: number; state: ServiceState }) {
+  return (
+    <View style={{ backgroundColor: theme.colors.surface, borderColor: state.borderColor, borderRadius: 18, borderWidth: 1, gap: 8, paddingHorizontal: 16, paddingVertical: 15, ...theme.softShadow }}>
       <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.display, fontSize: 28, letterSpacing: 1.5, lineHeight: 30 }}>{state.status}</Text>
       <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 13, lineHeight: 18 }}>{state.subtitle}</Text>
+      <View style={{ alignItems: "center", flexDirection: "row", gap: 10, marginTop: 4 }}>
+        <View style={{ flex: 1, flexDirection: "row", gap: 3 }}>
+          {Array.from({ length: 10 }).map((_, index) => (
+            <View key={index} style={{ backgroundColor: index < filledSegments ? "#e8d5b0" : "rgba(255,255,255,0.08)", borderRadius: 2, flex: 1, height: 4 }} />
+          ))}
+        </View>
+        <Text style={{ color: "#e8d5b0", fontFamily: theme.fonts.semibold, fontSize: 11 }}>{filledSegments}/10</Text>
+      </View>
     </View>
   );
 }
 
-function Metric({ label, value, featured = false, sublabel }: { label: string; value: string; featured?: boolean; sublabel?: string }) {
+function Metric({
+  efficiency,
+  featured = false,
+  label,
+  sublabel,
+  value,
+}: {
+  efficiency?: number;
+  featured?: boolean;
+  label: string;
+  sublabel?: string;
+  value: string;
+}) {
+  const efficiencyFill = Math.max(0, Math.min(1, (efficiency ?? 0) / 60));
+
   return (
-    <View style={{ backgroundColor: featured ? theme.colors.elevated : theme.colors.surface, borderColor: theme.colors.cardBorder, borderRadius: 16, borderWidth: 1, flex: 1, height: featured ? 132 : 112, justifyContent: "space-between", padding: 13 }}>
+    <View style={{ backgroundColor: featured ? theme.colors.elevated : theme.colors.surface, borderColor: featured ? theme.colors.cardBorderStrong : theme.colors.cardBorder, borderRadius: 16, borderWidth: 1, flex: 1, height: featured ? 132 : 112, justifyContent: "space-between", padding: 13, ...theme.softShadow }}>
       <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 10, textAlign: "center" }}>{label}</Text>
-      <View>
+      <View style={{ gap: efficiency ? 7 : 0 }}>
         {sublabel && <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 9, textAlign: "center" }}>{sublabel}</Text>}
-        <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: featured ? 30 : 20, letterSpacing: -1, textAlign: "center" }}>{value}</Text>
+        <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: featured ? 30 : 20, letterSpacing: -1, textAlign: "center" }}>{value}</Text>
+        {!!efficiency && (
+          <View style={{ gap: 5 }}>
+            <Text style={{ color: "rgba(255,255,255,0.5)", fontFamily: theme.fonts.light, fontSize: 11, textAlign: "center" }}>~{Math.round(efficiency)} km/L avg</Text>
+            <View style={{ backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 2, height: 3, overflow: "hidden" }}>
+              <View style={{ backgroundColor: "#e8d5b0", borderRadius: 2, height: 3, width: `${efficiencyFill * 100}%` }} />
+            </View>
+          </View>
+        )}
       </View>
     </View>
   );
+}
+
+function QuickActions() {
+  const actions = [
+    { icon: "droplet" as const, label: "Log Fuel", params: { type: "fuel" } },
+    { icon: "wrench" as const, label: "Log Service", params: { type: "oil" } },
+    { icon: "receipt" as const, label: "Log Expense", params: { type: "fuel" } },
+    { icon: "note" as const, label: "Add Note", params: { type: "oil" } },
+  ];
+
+  return (
+    <View style={{ flexDirection: "row", gap: 8 }}>
+      {actions.map((action) => (
+        <Pressable
+          key={action.label}
+          onPress={() => router.push({ pathname: "/add", params: action.params })}
+          style={({ pressed }) => ({
+            alignItems: "center",
+            backgroundColor: "rgba(255,255,255,0.05)",
+            borderColor: "rgba(255,255,255,0.08)",
+            borderRadius: 14,
+            borderWidth: 1,
+            flex: 1,
+            gap: 7,
+            opacity: pressed ? 0.82 : 1,
+            paddingHorizontal: 8,
+            paddingVertical: 14,
+          })}
+        >
+          <ActionIcon name={action.icon} />
+          <Text style={{ color: "rgba(255,255,255,0.65)", fontFamily: theme.fonts.regular, fontSize: 11, textAlign: "center" }}>{action.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function NextServiceCard({ days, progress, remainingKm }: { days: number; progress: number; remainingKm: number }) {
+  return (
+    <GlassCard style={{ alignItems: "center", flexDirection: "row", justifyContent: "space-between", padding: 16 }}>
+      <View style={{ gap: 5 }}>
+        <Text style={{ color: "#e8d5b0", fontFamily: theme.fonts.semibold, fontSize: 10, letterSpacing: 1 }}>NEXT SERVICE</Text>
+        <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: 28, letterSpacing: -0.8 }}>{days ? `${days} days` : remainingKm > 0 ? "Pending" : "Due now"}</Text>
+        <Text style={{ color: "rgba(255,255,255,0.5)", fontFamily: theme.fonts.light, fontSize: 12 }}>Oil Change - in {formatKm(remainingKm)}</Text>
+      </View>
+      <CountdownRing progress={progress} />
+    </GlassCard>
+  );
+}
+
+function CountdownRing({ progress }: { progress: number }) {
+  const radius = 24;
+  const circumference = 2 * Math.PI * radius;
+  const clamped = Math.max(0, Math.min(1, progress));
+  const percent = Math.round(clamped * 100);
+
+  return (
+    <View style={{ alignItems: "center", height: 58, justifyContent: "center", width: 58 }}>
+      <Svg height={58} viewBox="0 0 58 58" width={58}>
+        <Circle cx={29} cy={29} fill="none" r={radius} stroke="rgba(255,255,255,0.08)" strokeWidth={3} />
+        <Circle
+          cx={29}
+          cy={29}
+          fill="none"
+          r={radius}
+          stroke="#e8d5b0"
+          strokeDasharray={`${circumference} ${circumference}`}
+          strokeDashoffset={circumference * (1 - clamped)}
+          strokeLinecap="round"
+          strokeWidth={3}
+          transform="rotate(-90 29 29)"
+        />
+      </Svg>
+      <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: 11, position: "absolute" }}>{percent}%</Text>
+    </View>
+  );
+}
+
+function RecentLogs({ entries }: { entries: Entry[] }) {
+  return (
+    <View>
+      <Text style={{ color: "#e8d5b0", fontFamily: theme.fonts.semibold, fontSize: 10, letterSpacing: 1, marginBottom: 10 }}>RECENT LOGS</Text>
+      <GlassCard style={{ padding: 0 }}>
+        {entries.length ? (
+          entries.map((entry, index) => <RecentLogRow entry={entry} isLast={index === entries.length - 1} key={`${entry.type}-${entry.id}`} />)
+        ) : (
+          <View style={{ alignItems: "center", flexDirection: "row", gap: 10, justifyContent: "center", padding: 16 }}>
+            <View style={{ alignItems: "center", backgroundColor: "rgba(232,213,176,0.10)", borderRadius: 8, height: 32, justifyContent: "center", width: 32 }}>
+              <ActionIcon name="note" size={16} />
+            </View>
+            <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 13 }}>No recent activity</Text>
+          </View>
+        )}
+      </GlassCard>
+    </View>
+  );
+}
+
+function RecentLogRow({ entry, isLast }: { entry: Entry; isLast: boolean }) {
+  const isFuel = entry.type === "fuel";
+
+  return (
+    <View style={{ borderBottomColor: isLast ? "transparent" : "rgba(255,255,255,0.06)", borderBottomWidth: 1, flexDirection: "row", gap: 12, padding: 14 }}>
+      <View style={{ alignItems: "center", backgroundColor: "rgba(232,213,176,0.10)", borderRadius: 8, height: 32, justifyContent: "center", width: 32 }}>
+        <ActionIcon name={isFuel ? "droplet" : "wrench"} size={16} />
+      </View>
+      <View style={{ flex: 1, gap: 3 }}>
+        <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.regular, fontSize: 13 }}>{isFuel ? "Fuel Fill-up" : "Oil Service"}</Text>
+        <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 11 }}>{formatShortDate(entry.loggedAt)} - {formatKm(entry.odometerKm)}</Text>
+      </View>
+      <Text style={{ color: "#e8d5b0", fontFamily: theme.fonts.semibold, fontSize: 13 }}>{isFuel ? formatCurrency(entry.totalCost) : "Service"}</Text>
+    </View>
+  );
+}
+
+function ActionIcon({ name, size = 20 }: { name: "droplet" | "wrench" | "receipt" | "note"; size?: number }) {
+  const stroke = "#e8d5b0";
+
+  return (
+    <Svg height={size} viewBox="0 0 24 24" width={size}>
+      {name === "droplet" && <Path d="M12 3.5S6.5 9.4 6.5 14a5.5 5.5 0 0 0 11 0C17.5 9.4 12 3.5 12 3.5Z" fill="none" stroke={stroke} strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} />}
+      {name === "wrench" && <Path d="M14.5 5.5a4.8 4.8 0 0 0 5 5L10 20 5 15l9.5-9.5Z" fill="none" stroke={stroke} strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} />}
+      {name === "receipt" && <Path d="M7 3h10v18l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2V3Zm3 6h4m-4 4h4" fill="none" stroke={stroke} strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} />}
+      {name === "note" && <Path d="M6 4h12v11l-5 5H6V4Zm7 16v-5h5M9 8h6m-6 4h4" fill="none" stroke={stroke} strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} />}
+    </Svg>
+  );
+}
+
+function getAverageFuelEfficiency(logs: FuelLog[]) {
+  if (logs.length < 2) return 0;
+
+  const sorted = [...logs].sort((a, b) => a.odometerKm - b.odometerKm);
+  const values = sorted.slice(1).flatMap((log, index) => {
+    const previous = sorted[index];
+    const distance = log.odometerKm - previous.odometerKm;
+    return distance > 0 && log.litres > 0 ? [distance / log.litres] : [];
+  });
+
+  if (!values.length) return 0;
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
 }

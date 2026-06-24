@@ -15,9 +15,9 @@ export function EntryRow({ entry }: { entry: Entry }) {
     ]);
 
   return (
-    <Pressable onLongPress={remove}>
-      <GlassCard style={{ alignItems: "center", flexDirection: "row", gap: 12, marginBottom: 10, padding: 13 }}>
-        <View style={{ alignItems: "center", backgroundColor: theme.colors.divider, borderRadius: 16, height: 32, justifyContent: "center", width: 32 }}>
+    <Pressable onLongPress={remove} style={({ pressed }) => ({ opacity: pressed ? 0.86 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] })}>
+      <GlassCard style={{ alignItems: "center", flexDirection: "row", gap: 12, marginBottom: 10, padding: 14 }}>
+        <View style={{ alignItems: "center", backgroundColor: theme.colors.elevated, borderColor: theme.colors.cardBorder, borderRadius: 16, borderWidth: 1, height: 34, justifyContent: "center", width: 34 }}>
           <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: 11 }}>{entry.type === "fuel" ? "F" : "O"}</Text>
         </View>
         <View style={{ flex: 1, gap: 2 }}>

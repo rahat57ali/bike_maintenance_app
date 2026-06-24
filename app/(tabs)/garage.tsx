@@ -28,7 +28,7 @@ export default function Profile() {
   return (
     <SafeAreaView style={{ backgroundColor: theme.colors.background, flex: 1 }}>
       <KeyboardAwareScrollView
-        contentContainerStyle={{ gap: 20, padding: 20, paddingBottom: 260 }}
+        contentContainerStyle={{ gap: 20, padding: theme.layout.screenPadding, paddingBottom: theme.layout.dockAlertClearance }}
         enableOnAndroid
         extraHeight={140}
         extraScrollHeight={90}
@@ -93,7 +93,7 @@ export default function Profile() {
             style={{ fontSize: 18 }}
             value={`${settings.tankCapacityLitres}`}
           />
-          <Pressable onPress={confirmReset} style={{ borderTopColor: theme.colors.divider, borderTopWidth: 1, paddingTop: 18 }}>
+          <Pressable onPress={confirmReset} style={({ pressed }) => ({ borderTopColor: theme.colors.divider, borderTopWidth: 1, opacity: pressed ? 0.72 : 1, paddingTop: 18 })}>
             <Text style={{ color: "#D4923C", fontFamily: theme.fonts.semibold, fontSize: 11, letterSpacing: 1 }}>RESET ALL DATA</Text>
           </Pressable>
         </GlassCard>

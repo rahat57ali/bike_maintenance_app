@@ -85,8 +85,8 @@ export default function Scanner() {
             returnKeyType="done"
             value={litres}
           />
-          <Pressable onPress={confirm} style={{ backgroundColor: "#E5E5EA", borderRadius: 14, padding: 16 }}><Text style={{ color: "#000000", fontFamily: theme.fonts.display, fontSize: 16, letterSpacing: 3, textAlign: "center" }}>CONFIRM & CONTINUE</Text></Pressable>
-          <Pressable onPress={() => setReviewing(false)}><Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, textAlign: "center" }}>Re-scan</Text></Pressable>
+          <Pressable onPress={confirm} style={({ pressed }) => ({ backgroundColor: theme.colors.chrome, borderRadius: 14, opacity: pressed ? 0.86 : 1, padding: 16, transform: [{ scale: pressed ? 0.99 : 1 }] })}><Text style={{ color: "#000000", fontFamily: theme.fonts.display, fontSize: 16, letterSpacing: 3, textAlign: "center" }}>CONFIRM & CONTINUE</Text></Pressable>
+          <Pressable onPress={() => setReviewing(false)} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}><Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, textAlign: "center" }}>Re-scan</Text></Pressable>
         </KeyboardAwareScrollView>
       )}
     </View>

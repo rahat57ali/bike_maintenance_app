@@ -32,7 +32,7 @@ export default function History() {
 
   return (
     <SafeAreaView style={{ backgroundColor: theme.colors.background, flex: 1 }}>
-      <ScrollView contentContainerStyle={{ gap: 20, padding: 20, paddingBottom: 150 }}>
+      <ScrollView contentContainerStyle={{ gap: 20, padding: theme.layout.screenPadding, paddingBottom: theme.layout.dockAlertClearance }} showsVerticalScrollIndicator={false}>
         <View>
           <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 10, letterSpacing: 2 }}>SERVICE LOG</Text>
           <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: 30, letterSpacing: -1, marginTop: 5 }}>History</Text>
@@ -40,7 +40,7 @@ export default function History() {
 
         <View style={{ flexDirection: "row", gap: 8 }}>
           {filters.map((item) => (
-            <Pressable key={item} onPress={() => setFilter(item)} style={{ backgroundColor: filter === item ? "#E5E5EA" : theme.colors.surface, borderRadius: theme.radii.pill, paddingHorizontal: 15, paddingVertical: 9 }}>
+            <Pressable key={item} onPress={() => setFilter(item)} style={({ pressed }) => ({ backgroundColor: filter === item ? theme.colors.chrome : pressed ? theme.colors.elevated : theme.colors.surface, borderColor: filter === item ? "transparent" : theme.colors.cardBorder, borderRadius: theme.radii.pill, borderWidth: 1, opacity: pressed ? 0.84 : 1, paddingHorizontal: 15, paddingVertical: 9 })}>
               <Text style={{ color: filter === item ? "#000" : theme.colors.secondary, fontFamily: filter === item ? theme.fonts.semibold : theme.fonts.regular, fontSize: 11 }}>{item.toUpperCase()}</Text>
             </Pressable>
           ))}

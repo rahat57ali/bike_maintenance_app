@@ -11,7 +11,7 @@ import { useBikeStore } from "@/store/bikeStore";
 import { formatCurrency } from "@/utils/formatting";
 
 export default function AddEntry() {
-  const params = useLocalSearchParams<{ odometer?: string; price?: string; litres?: string }>();
+  const params = useLocalSearchParams<{ odometer?: string; price?: string; litres?: string; type?: string }>();
   const [type, setType] = useState<"fuel" | "oil">("fuel");
   const [odometer, setOdometer] = useState("");
   const [price, setPrice] = useState("");
@@ -33,7 +33,8 @@ export default function AddEntry() {
     if (params.odometer) setOdometer(params.odometer);
     if (params.price) setPrice(params.price);
     if (params.litres) setLitres(params.litres);
-  }, [params.litres, params.odometer, params.price]);
+    if (params.type === "fuel" || params.type === "oil") setType(params.type);
+  }, [params.litres, params.odometer, params.price, params.type]);
 
   const save = () => {
     const km = Number(odometer);
@@ -60,7 +61,7 @@ export default function AddEntry() {
   return (
     <SafeAreaView style={{ backgroundColor: theme.colors.background, flex: 1 }}>
       <KeyboardAwareScrollView
-        contentContainerStyle={{ gap: 20, padding: 20, paddingBottom: 280 }}
+        contentContainerStyle={{ gap: 20, padding: theme.layout.screenPadding, paddingBottom: theme.layout.formBottomPadding }}
         enableOnAndroid
         extraHeight={140}
         extraScrollHeight={90}
@@ -76,7 +77,7 @@ export default function AddEntry() {
 
           <View style={{ backgroundColor: theme.colors.elevated, borderRadius: theme.radii.pill, flexDirection: "row", padding: 6 }}>
             {(["fuel", "oil"] as const).map((item) => (
-              <Pressable key={item} onPress={() => setType(item)} style={{ backgroundColor: type === item ? "#E5E5EA" : "transparent", borderRadius: theme.radii.pill, flex: 1, padding: 12 }}>
+              <Pressable key={item} onPress={() => setType(item)} style={({ pressed }) => ({ backgroundColor: type === item ? theme.colors.chrome : pressed ? "rgba(255,255,255,0.06)" : "transparent", borderRadius: theme.radii.pill, flex: 1, padding: 12 })}>
                 <Text style={{ color: type === item ? "#000000" : theme.colors.secondary, fontFamily: type === item ? theme.fonts.semibold : theme.fonts.regular, fontSize: 11, textAlign: "center" }}>{item === "fuel" ? "Fuel fill" : "Oil change"}</Text>
               </Pressable>
             ))}
@@ -158,10 +159,10 @@ export default function AddEntry() {
             )}
           </GlassCard>
 
-          <Pressable onPress={() => router.push("/scanner")} style={{ borderColor: theme.colors.cardBorder, borderRadius: 16, borderStyle: "dashed", borderWidth: 1, padding: 15 }}>
+          <Pressable onPress={() => router.push("/scanner")} style={({ pressed }) => ({ backgroundColor: pressed ? "rgba(255,255,255,0.04)" : "transparent", borderColor: theme.colors.cardBorder, borderRadius: 16, borderStyle: "dashed", borderWidth: 1, opacity: pressed ? 0.82 : 1, padding: 15 })}>
             <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 11, textAlign: "center" }}>SCAN WITH CAMERA</Text>
           </Pressable>
-          <Pressable onPress={save} style={{ backgroundColor: "#E5E5EA", borderRadius: 16, padding: 17 }}>
+          <Pressable onPress={save} style={({ pressed }) => ({ backgroundColor: theme.colors.chrome, borderRadius: 16, opacity: pressed ? 0.86 : 1, padding: 17, transform: [{ scale: pressed ? 0.99 : 1 }] })}>
             <Text style={{ color: "#000000", fontFamily: theme.fonts.semibold, fontSize: 13, textAlign: "center" }}>SAVE ENTRY</Text>
           </Pressable>
       </KeyboardAwareScrollView>
