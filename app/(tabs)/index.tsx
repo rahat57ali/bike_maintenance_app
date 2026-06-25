@@ -37,7 +37,6 @@ export default function Dashboard() {
   const remaining = Math.max(rawRemaining, 0);
   const avgDaily = computeAvgDailyKm([...fuelLogs, ...oilChanges, ...expenses, ...notes].filter((item) => item.odometerKm !== undefined) as (Entry & { odometerKm: number })[]);
   const days = getDaysUntilOilChange(lastOilKm, settings.oilIntervalKm, avgDaily, currentKm);
-  const lastFuel = fuelLogs[0];
   const hasData = fuelLogs.length > 0 || oilChanges.length > 0 || expenses.length > 0 || notes.length > 0;
   const hasOilBaseline = oilChanges.length > 0;
   const monthlySpend = getMonthlySpend(fuelLogs, expenses);
@@ -45,7 +44,7 @@ export default function Dashboard() {
   const healthScore = hasOilBaseline ? getMaintenanceScore(lastOilKm, settings.oilIntervalKm, currentKm) : 0;
   const healthSegments = Math.max(0, Math.min(10, Math.round(healthScore / 10)));
   const serviceProgress = settings.oilIntervalKm > 0 ? Math.max(0, Math.min(1, kmSinceOil / settings.oilIntervalKm)) : 0;
-  const fuelEfficiency = getAverageFuelEfficiency(fuelLogs);
+  const fuelEfficiency = getRecentFuelEfficiency(fuelLogs);
   const recentEntries = getRecentEntries(fuelLogs, oilChanges, expenses, notes);
 
   return (
@@ -92,7 +91,12 @@ export default function Dashboard() {
 
           <View style={{ alignItems: "center", flexDirection: "row", gap: 10 }}>
             <Metric label="Odometer" value={hasData ? formatKm(currentKm) : "No km"} />
-            <Metric efficiency={fuelEfficiency} label="Last petrol price" value={lastFuel ? `${formatCurrency(lastFuel.pricePerLitre)} / L` : "No fill"} />
+            <Metric
+              efficiency={fuelEfficiency.kmPerLitre}
+              label="AVG EFFICIENCY"
+              showEfficiencyBar
+              value={fuelEfficiency.kmPerLitre ? `${fuelEfficiency.kmPerLitre.toFixed(1)} km/L` : "-- km/L"}
+            />
             <Metric label="Spent this month" value={monthlySpend ? formatCurrency(monthlySpend) : "Rs. 0"} />
           </View>
 
@@ -232,12 +236,14 @@ function Metric({
   efficiency,
   featured = false,
   label,
+  showEfficiencyBar = false,
   sublabel,
   value,
 }: {
   efficiency?: number;
   featured?: boolean;
   label: string;
+  showEfficiencyBar?: boolean;
   sublabel?: string;
   value: string;
 }) {
@@ -249,9 +255,8 @@ function Metric({
       <View style={{ gap: efficiency ? 5 : 0 }}>
         {sublabel && <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 9, textAlign: "center" }}>{sublabel}</Text>}
         <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: theme.colors.text, fontFamily: "Inter_600SemiBold", fontSize: 16, letterSpacing: -0.5, textAlign: "center" }}>{value}</Text>
-        {!!efficiency && (
+        {showEfficiencyBar && (
           <View style={{ gap: 4 }}>
-            <Text style={{ color: "rgba(255,255,255,0.5)", fontFamily: theme.fonts.light, fontSize: 10, textAlign: "center" }}>~{Math.round(efficiency)} km/L avg</Text>
             <View style={{ backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 2, height: 3, overflow: "hidden" }}>
               <View style={{ backgroundColor: "#e8d5b0", borderRadius: 2, height: 3, width: `${efficiencyFill * 100}%` }} />
             </View>
@@ -415,16 +420,14 @@ function ActionIcon({ name, size = 20 }: { name: "droplet" | "wrench" | "receipt
   );
 }
 
-function getAverageFuelEfficiency(logs: FuelLog[]) {
-  if (logs.length < 2) return 0;
+function getRecentFuelEfficiency(logs: FuelLog[]) {
+  const validFuelFills = logs.filter((log) => log.type === "fuel" && log.odometerKm > 0 && log.litres > 0 && log.pricePerLitre > 0 && log.totalCost > 0);
+  if (validFuelFills.length < 2) return { kmPerLitre: 0 };
 
-  const sorted = [...logs].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
-  const values = sorted.slice(1).flatMap((log, index) => {
-    const previous = sorted[index];
-    const distance = log.odometerKm - previous.odometerKm;
-    return distance > 0 && log.litres > 0 ? [distance / log.litres] : [];
-  });
+  const sorted = [...validFuelFills].sort((a, b) => a.date.localeCompare(b.date) || a.odometerKm - b.odometerKm || a.id.localeCompare(b.id));
+  const [previous, latest] = sorted.slice(-2);
+  const distance = latest.odometerKm - previous.odometerKm;
+  const kmPerLitre = distance > 0 ? distance / previous.litres : 0;
 
-  if (!values.length) return 0;
-  return values.reduce((sum, value) => sum + value, 0) / values.length;
+  return { kmPerLitre };
 }

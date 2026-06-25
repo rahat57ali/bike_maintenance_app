@@ -130,11 +130,15 @@ export function normalizeStoredState(parsed: PersistedState) {
   return {
     profile: { ...initialData.profile, ...(parsed.profile || {}) },
     settings: { ...initialData.settings, ...(parsed.settings || {}) },
-    fuelLogs: byDateDesc((parsed.fuelLogs || []).map(normalizeFuelLog)),
+    fuelLogs: byDateDesc((parsed.fuelLogs || []).map(normalizeFuelLog).filter(isValidFuelLog)),
     oilChanges: byDateDesc((parsed.oilChanges || []).map(normalizeOilChange)),
     expenses: byDateDesc((parsed.expenses || []).map(normalizeExpense)),
     notes: byDateDesc((parsed.notes || []).map(normalizeNote)),
   };
+}
+
+function isValidFuelLog(log: FuelLog) {
+  return log.type === "fuel" && log.odometerKm > 0 && log.litres > 0 && log.pricePerLitre > 0 && log.totalCost > 0;
 }
 
 state = {
