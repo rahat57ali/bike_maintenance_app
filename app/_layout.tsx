@@ -20,7 +20,12 @@ export default function RootLayout() {
     let unsubscribe: undefined | (() => void);
     AsyncStorage.getItem(STORAGE_KEY).then((value) => {
       if (value) {
-        useBikeStore.setState(JSON.parse(value));
+        const parsed = JSON.parse(value);
+        useBikeStore.setState({
+          ...parsed,
+          expenses: parsed.expenses || [],
+          notes: parsed.notes || [],
+        });
       }
       useBikeStore.getState().setHydrated(true);
       unsubscribe = useBikeStore.subscribe((state) => {
@@ -30,6 +35,8 @@ export default function RootLayout() {
           settings: state.settings,
           fuelLogs: state.fuelLogs,
           oilChanges: state.oilChanges,
+          expenses: state.expenses,
+          notes: state.notes,
         }));
       });
     });

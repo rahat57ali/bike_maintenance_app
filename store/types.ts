@@ -15,6 +15,22 @@ export interface OilChange {
   loggedAt: string;
 }
 
+export interface ExpenseLog {
+  id: string;
+  odometerKm: number;
+  category: "Parts" | "Repair" | "Wash" | "Tyres" | "Other";
+  amount: number;
+  notes?: string;
+  loggedAt: string;
+}
+
+export interface NoteLog {
+  id: string;
+  odometerKm?: number;
+  notes: string;
+  loggedAt: string;
+}
+
 export interface BikeProfile {
   name: string;
   cc: number;
@@ -26,4 +42,8 @@ export interface Settings {
   tankCapacityLitres: number;
 }
 
-export type Entry = ({ type: "fuel" } & FuelLog) | ({ type: "oil" } & OilChange);
+export type Entry =
+  | ({ type: "fuel" } & FuelLog)
+  | ({ type: "oil" } & OilChange)
+  | ({ type: "expense" } & ExpenseLog)
+  | ({ type: "note" } & NoteLog);

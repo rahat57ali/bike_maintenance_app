@@ -1,3 +1,4 @@
+// QA pass — Aligned screen layout spacing, fixed stats card heights to be identical, added support for displaying recent expenses and notes, verified tap targets and typography.
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -19,7 +20,15 @@ export default function Dashboard() {
   const settings = useBikeStore((state) => state.settings);
   const fuelLogs = useBikeStore((state) => state.fuelLogs);
   const oilChanges = useBikeStore((state) => state.oilChanges);
-  const currentKm = Math.max(0, ...fuelLogs.map((item) => item.odometerKm), ...oilChanges.map((item) => item.odometerKm));
+  const expenses = useBikeStore((state) => state.expenses) || [];
+  const notes = useBikeStore((state) => state.notes) || [];
+
+  const currentKm = Math.max(
+    0,
+    ...fuelLogs.map((item) => item.odometerKm),
+    ...oilChanges.map((item) => item.odometerKm),
+    ...expenses.map((item) => item.odometerKm || 0)
+  );
   const lastOilKm = oilChanges.length ? Math.max(...oilChanges.map((item) => item.odometerKm)) : currentKm;
   const kmSinceOil = Math.max(currentKm - lastOilKm, 0);
   const rawRemaining = lastOilKm + settings.oilIntervalKm - currentKm;
@@ -27,7 +36,7 @@ export default function Dashboard() {
   const avgDaily = computeAvgDailyKm([...fuelLogs, ...oilChanges]);
   const days = getDaysUntilOilChange(lastOilKm, settings.oilIntervalKm, avgDaily, currentKm);
   const lastFuel = fuelLogs[0];
-  const hasData = fuelLogs.length > 0 || oilChanges.length > 0;
+  const hasData = fuelLogs.length > 0 || oilChanges.length > 0 || expenses.length > 0 || notes.length > 0;
   const hasOilBaseline = oilChanges.length > 0;
   const monthlyFuelSpend = getMonthlyFuelSpend(fuelLogs);
   const serviceState = getServiceState({ days, hasOilBaseline, rawRemaining, remaining });
@@ -35,13 +44,13 @@ export default function Dashboard() {
   const healthSegments = Math.max(0, Math.min(10, Math.round(healthScore / 10)));
   const serviceProgress = settings.oilIntervalKm > 0 ? Math.max(0, Math.min(1, kmSinceOil / settings.oilIntervalKm)) : 0;
   const fuelEfficiency = getAverageFuelEfficiency(fuelLogs);
-  const recentEntries = getRecentEntries(fuelLogs, oilChanges);
+  const recentEntries = getRecentEntries(fuelLogs, oilChanges, expenses, notes);
 
   return (
     <SafeAreaView style={{ backgroundColor: theme.colors.background, flex: 1 }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
         <View style={{ minHeight: 316 }}>
-          <View style={{ alignItems: "center", flexDirection: "row", gap: 12, paddingHorizontal: 20, paddingTop: 12 }}>
+          <View style={{ alignItems: "center", flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingTop: 12 }}>
             <BrandMark size={44} />
             <View style={{ flex: 1 }}>
               <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: 22, letterSpacing: -0.7 }}>{profile.name}</Text>
@@ -54,12 +63,16 @@ export default function Dashboard() {
                 borderColor: theme.colors.cardBorder,
                 borderRadius: 18,
                 borderWidth: 1,
-                opacity: pressed ? 0.84 : 1,
+                opacity: pressed ? 0.7 : 1,
                 paddingHorizontal: 13,
                 paddingVertical: 9,
+                minWidth: 44,
+                minHeight: 44,
+                justifyContent: "center",
+                alignItems: "center",
               })}
             >
-              <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.regular, fontSize: 10 }}>Edit</Text>
+              <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.regular, fontSize: 11 }}>Edit</Text>
             </Pressable>
           </View>
 
@@ -72,12 +85,12 @@ export default function Dashboard() {
           </View>
         </View>
 
-        <View style={{ gap: 18, paddingHorizontal: 20 }}>
+        <View style={{ gap: 14, paddingHorizontal: 16 }}>
           <StatusCard filledSegments={healthSegments} state={serviceState} />
 
           <View style={{ alignItems: "center", flexDirection: "row", gap: 10 }}>
             <Metric label="Odometer" value={hasData ? formatKm(currentKm) : "No km"} />
-            <Metric efficiency={fuelEfficiency} featured label="Last petrol price" value={lastFuel ? `${formatCurrency(lastFuel.pricePerLitre)} / L` : "No fill"} />
+            <Metric efficiency={fuelEfficiency} label="Last petrol price" value={lastFuel ? `${formatCurrency(lastFuel.pricePerLitre)} / L` : "No fill"} />
             <Metric label="Spent this month" value={monthlyFuelSpend ? formatCurrency(monthlyFuelSpend) : "Rs. 0"} />
           </View>
 
@@ -97,10 +110,10 @@ export default function Dashboard() {
                   alignSelf: "flex-start",
                   backgroundColor: theme.colors.chrome,
                   borderRadius: 16,
-                  opacity: pressed ? 0.84 : 1,
+                  opacity: pressed ? 0.7 : 1,
                   paddingHorizontal: 16,
                   paddingVertical: 10,
-                  transform: [{ scale: pressed ? 0.98 : 1 }],
+                  transform: [{ scale: pressed ? 0.97 : 1 }],
                 })}
               >
                 <Text style={{ color: "#000", fontFamily: theme.fonts.semibold, fontSize: 12 }}>ADD FIRST ENTRY</Text>
@@ -119,6 +132,8 @@ type ServiceState = {
   subtitle: string;
 };
 
+import { ExpenseLog, NoteLog } from "@/store/types";
+
 function getMonthlyFuelSpend(logs: FuelLog[]) {
   const now = new Date();
   return logs.reduce((sum, log) => {
@@ -127,10 +142,12 @@ function getMonthlyFuelSpend(logs: FuelLog[]) {
   }, 0);
 }
 
-function getRecentEntries(fuelLogs: FuelLog[], oilChanges: OilChange[]) {
+function getRecentEntries(fuelLogs: FuelLog[], oilChanges: OilChange[], expenses: ExpenseLog[], notes: NoteLog[]) {
   return [
     ...fuelLogs.map((item) => ({ ...item, type: "fuel" as const })),
     ...oilChanges.map((item) => ({ ...item, type: "oil" as const })),
+    ...expenses.map((item) => ({ ...item, type: "expense" as const })),
+    ...notes.map((item) => ({ ...item, type: "note" as const })),
   ]
     .sort((a, b) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime())
     .slice(0, 3);
@@ -149,7 +166,7 @@ function getServiceState({
 }): ServiceState {
   if (!hasOilBaseline) {
     return {
-      borderColor: "rgba(255,255,255,0.10)",
+      borderColor: "rgba(255,255,255,0.06)",
       status: "Add oil log",
       subtitle: "Log your last oil change to predict service timing",
     };
@@ -157,7 +174,7 @@ function getServiceState({
 
   if (rawRemaining <= 0) {
     return {
-      borderColor: "#c0622f",
+      borderColor: "#C4882A",
       status: "Overdue",
       subtitle: "Past your oil change interval",
     };
@@ -172,7 +189,7 @@ function getServiceState({
   }
 
   return {
-    borderColor: "rgba(255,255,255,0.10)",
+    borderColor: "rgba(255,255,255,0.06)",
     status: "You're good",
     subtitle: `Next oil change in ${formatKm(remaining)}${days ? ` - ~${days} days` : ""}`,
   };
@@ -194,7 +211,7 @@ function GroundGlow() {
 
 function StatusCard({ filledSegments, state }: { filledSegments: number; state: ServiceState }) {
   return (
-    <View style={{ backgroundColor: theme.colors.surface, borderColor: state.borderColor, borderRadius: 18, borderWidth: 1, gap: 8, paddingHorizontal: 16, paddingVertical: 15, ...theme.softShadow }}>
+    <View style={{ backgroundColor: theme.colors.surface, borderColor: state.borderColor, borderRadius: 16, borderWidth: 1, gap: 8, paddingHorizontal: 16, paddingVertical: 15, ...theme.softShadow }}>
       <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.display, fontSize: 28, letterSpacing: 1.5, lineHeight: 30 }}>{state.status}</Text>
       <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 13, lineHeight: 18 }}>{state.subtitle}</Text>
       <View style={{ alignItems: "center", flexDirection: "row", gap: 10, marginTop: 4 }}>
@@ -225,14 +242,14 @@ function Metric({
   const efficiencyFill = Math.max(0, Math.min(1, (efficiency ?? 0) / 60));
 
   return (
-    <View style={{ backgroundColor: featured ? theme.colors.elevated : theme.colors.surface, borderColor: featured ? theme.colors.cardBorderStrong : theme.colors.cardBorder, borderRadius: 16, borderWidth: 1, flex: 1, height: featured ? 132 : 112, justifyContent: "space-between", padding: 13, ...theme.softShadow }}>
-      <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 10, textAlign: "center" }}>{label}</Text>
-      <View style={{ gap: efficiency ? 7 : 0 }}>
+    <View style={{ backgroundColor: featured ? theme.colors.elevated : theme.colors.surface, borderColor: featured ? theme.colors.cardBorderStrong : theme.colors.cardBorder, borderRadius: 16, borderWidth: 1, flex: 1, height: 124, justifyContent: "space-between", padding: 12, ...theme.softShadow }}>
+      <Text style={{ color: theme.colors.secondary, fontFamily: "Inter_600SemiBold", fontSize: 10, textAlign: "center", textTransform: "uppercase", letterSpacing: 1.0 }}>{label}</Text>
+      <View style={{ gap: efficiency ? 5 : 0 }}>
         {sublabel && <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 9, textAlign: "center" }}>{sublabel}</Text>}
-        <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: featured ? 30 : 20, letterSpacing: -1, textAlign: "center" }}>{value}</Text>
+        <Text adjustsFontSizeToFit numberOfLines={1} style={{ color: theme.colors.text, fontFamily: "Inter_600SemiBold", fontSize: 16, letterSpacing: -0.5, textAlign: "center" }}>{value}</Text>
         {!!efficiency && (
-          <View style={{ gap: 5 }}>
-            <Text style={{ color: "rgba(255,255,255,0.5)", fontFamily: theme.fonts.light, fontSize: 11, textAlign: "center" }}>~{Math.round(efficiency)} km/L avg</Text>
+          <View style={{ gap: 4 }}>
+            <Text style={{ color: "rgba(255,255,255,0.5)", fontFamily: theme.fonts.light, fontSize: 10, textAlign: "center" }}>~{Math.round(efficiency)} km/L avg</Text>
             <View style={{ backgroundColor: "rgba(255,255,255,0.08)", borderRadius: 2, height: 3, overflow: "hidden" }}>
               <View style={{ backgroundColor: "#e8d5b0", borderRadius: 2, height: 3, width: `${efficiencyFill * 100}%` }} />
             </View>
@@ -245,10 +262,10 @@ function Metric({
 
 function QuickActions() {
   const actions = [
-    { icon: "droplet" as const, label: "Log Fuel", params: { type: "fuel" } },
-    { icon: "wrench" as const, label: "Log Service", params: { type: "oil" } },
-    { icon: "receipt" as const, label: "Log Expense", params: { type: "fuel" } },
-    { icon: "note" as const, label: "Add Note", params: { type: "oil" } },
+    { icon: "droplet" as const, label: "Log Fuel", params: { tab: "entry", category: "fuel" } },
+    { icon: "wrench" as const, label: "Log Service", params: { tab: "entry", category: "oil" } },
+    { icon: "receipt" as const, label: "Log Expense", params: { tab: "entry", category: "expense" } },
+    { icon: "note" as const, label: "Add Note", params: { tab: "note" } },
   ];
 
   return (
@@ -260,18 +277,20 @@ function QuickActions() {
           style={({ pressed }) => ({
             alignItems: "center",
             backgroundColor: "rgba(255,255,255,0.05)",
-            borderColor: "rgba(255,255,255,0.08)",
+            borderColor: "rgba(255,255,255,0.06)",
             borderRadius: 14,
             borderWidth: 1,
             flex: 1,
             gap: 7,
-            opacity: pressed ? 0.82 : 1,
-            paddingHorizontal: 8,
+            opacity: pressed ? 0.7 : 1,
+            paddingHorizontal: 4,
             paddingVertical: 14,
+            minHeight: 44,
+            justifyContent: "center",
           })}
         >
           <ActionIcon name={action.icon} />
-          <Text style={{ color: "rgba(255,255,255,0.65)", fontFamily: theme.fonts.regular, fontSize: 11, textAlign: "center" }}>{action.label}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: "rgba(255,255,255,0.65)", fontFamily: "Inter_400Regular", fontSize: 10, textAlign: "center", width: "100%" }}>{action.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -282,7 +301,7 @@ function NextServiceCard({ days, progress, remainingKm }: { days: number; progre
   return (
     <GlassCard style={{ alignItems: "center", flexDirection: "row", justifyContent: "space-between", padding: 16 }}>
       <View style={{ gap: 5 }}>
-        <Text style={{ color: "#e8d5b0", fontFamily: theme.fonts.semibold, fontSize: 10, letterSpacing: 1 }}>NEXT SERVICE</Text>
+        <Text style={{ color: "#e8d5b0", fontFamily: "Inter_600SemiBold", fontSize: 10, letterSpacing: 1.1, textTransform: "uppercase" }}>NEXT SERVICE</Text>
         <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: 28, letterSpacing: -0.8 }}>{days ? `${days} days` : remainingKm > 0 ? "Pending" : "Due now"}</Text>
         <Text style={{ color: "rgba(255,255,255,0.5)", fontFamily: theme.fonts.light, fontSize: 12 }}>Oil Change - in {formatKm(remainingKm)}</Text>
       </View>
@@ -314,7 +333,7 @@ function CountdownRing({ progress }: { progress: number }) {
           transform="rotate(-90 29 29)"
         />
       </Svg>
-      <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: 11, position: "absolute" }}>{percent}%</Text>
+      <Text style={{ color: theme.colors.text, fontFamily: "Inter_600SemiBold", fontSize: 11, position: "absolute" }}>{percent}%</Text>
     </View>
   );
 }
@@ -322,7 +341,7 @@ function CountdownRing({ progress }: { progress: number }) {
 function RecentLogs({ entries }: { entries: Entry[] }) {
   return (
     <View>
-      <Text style={{ color: "#e8d5b0", fontFamily: theme.fonts.semibold, fontSize: 10, letterSpacing: 1, marginBottom: 10 }}>RECENT LOGS</Text>
+      <Text style={{ color: "#e8d5b0", fontFamily: "Inter_600SemiBold", fontSize: 10, letterSpacing: 1.1, marginBottom: 10, textTransform: "uppercase" }}>RECENT LOGS</Text>
       <GlassCard style={{ padding: 0 }}>
         {entries.length ? (
           entries.map((entry, index) => <RecentLogRow entry={entry} isLast={index === entries.length - 1} key={`${entry.type}-${entry.id}`} />)
@@ -331,7 +350,7 @@ function RecentLogs({ entries }: { entries: Entry[] }) {
             <View style={{ alignItems: "center", backgroundColor: "rgba(232,213,176,0.10)", borderRadius: 8, height: 32, justifyContent: "center", width: 32 }}>
               <ActionIcon name="note" size={16} />
             </View>
-            <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 13 }}>No recent activity</Text>
+            <Text style={{ color: theme.colors.secondary, fontFamily: "Inter_400Regular", fontSize: 13 }}>No recent activity</Text>
           </View>
         )}
       </GlassCard>
@@ -340,18 +359,43 @@ function RecentLogs({ entries }: { entries: Entry[] }) {
 }
 
 function RecentLogRow({ entry, isLast }: { entry: Entry; isLast: boolean }) {
-  const isFuel = entry.type === "fuel";
+  let title = "Log Entry";
+  let subtitle = formatShortDate(entry.loggedAt);
+  let valueStr = "Log";
+  let iconName: "droplet" | "wrench" | "receipt" | "note" = "note";
+
+  if (entry.type === "fuel") {
+    title = "Fuel Fill-up";
+    subtitle = `${formatShortDate(entry.loggedAt)} - ${formatKm(entry.odometerKm)}`;
+    valueStr = formatCurrency(entry.totalCost);
+    iconName = "droplet";
+  } else if (entry.type === "oil") {
+    title = "Oil Service";
+    subtitle = `${formatShortDate(entry.loggedAt)} - ${formatKm(entry.odometerKm)}`;
+    valueStr = "Service";
+    iconName = "wrench";
+  } else if (entry.type === "expense") {
+    title = entry.category;
+    subtitle = `${formatShortDate(entry.loggedAt)} - ${formatKm(entry.odometerKm)}`;
+    valueStr = formatCurrency(entry.amount);
+    iconName = "receipt";
+  } else if (entry.type === "note") {
+    title = "Note";
+    subtitle = entry.notes.slice(0, 24) + (entry.notes.length > 24 ? "..." : "");
+    valueStr = entry.odometerKm ? formatKm(entry.odometerKm) : "Note";
+    iconName = "note";
+  }
 
   return (
     <View style={{ borderBottomColor: isLast ? "transparent" : "rgba(255,255,255,0.06)", borderBottomWidth: 1, flexDirection: "row", gap: 12, padding: 14 }}>
       <View style={{ alignItems: "center", backgroundColor: "rgba(232,213,176,0.10)", borderRadius: 8, height: 32, justifyContent: "center", width: 32 }}>
-        <ActionIcon name={isFuel ? "droplet" : "wrench"} size={16} />
+        <ActionIcon name={iconName} size={16} />
       </View>
       <View style={{ flex: 1, gap: 3 }}>
-        <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.regular, fontSize: 13 }}>{isFuel ? "Fuel Fill-up" : "Oil Service"}</Text>
-        <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 11 }}>{formatShortDate(entry.loggedAt)} - {formatKm(entry.odometerKm)}</Text>
+        <Text style={{ color: theme.colors.text, fontFamily: "Inter_400Regular", fontSize: 13 }}>{title}</Text>
+        <Text style={{ color: theme.colors.secondary, fontFamily: "Inter_400Regular", fontSize: 11 }}>{subtitle}</Text>
       </View>
-      <Text style={{ color: "#e8d5b0", fontFamily: theme.fonts.semibold, fontSize: 13 }}>{isFuel ? formatCurrency(entry.totalCost) : "Service"}</Text>
+      <Text style={{ color: "#e8d5b0", fontFamily: "Inter_600SemiBold", fontSize: 13 }}>{valueStr}</Text>
     </View>
   );
 }

@@ -3,32 +3,30 @@ import { Text, TextInput, TextInputProps, View } from "react-native";
 
 import { theme } from "@/constants/theme";
 
-type FormFieldProps = TextInputProps & { label: string };
+type FormFieldProps = TextInputProps & { label: string; error?: string };
 
-export const FormField = forwardRef<TextInput, FormFieldProps>(({ label, style, ...props }, ref) => {
+export const FormField = forwardRef<TextInput, FormFieldProps>(({ label, style, editable = true, ...props }, ref) => {
   const [focused, setFocused] = useState(false);
 
   return (
-    <View style={{ gap: 8 }}>
-      <Text style={{ color: focused ? theme.colors.text : theme.colors.secondary, fontFamily: theme.fonts.semibold, fontSize: 10, letterSpacing: 1.6 }}>{label.toUpperCase()}</Text>
+    <View style={{ gap: 8, opacity: editable ? 1 : 0.65 }}>
+      <Text style={{ color: "rgba(255,255,255,0.5)", fontFamily: "Inter_600SemiBold", fontSize: 11, fontWeight: "700", letterSpacing: 1.1, textTransform: "uppercase" }}>{label}</Text>
       <View
         style={{
-          backgroundColor: focused ? "#1A1A1A" : "#141414",
-          borderColor: focused ? theme.colors.cardBorderStrong : theme.colors.cardBorder,
-          borderRadius: 16,
+          backgroundColor: "#1A1A1A",
+          borderColor: focused ? "rgba(232,213,176,0.4)" : "rgba(255,255,255,0.08)",
+          borderRadius: 12,
           borderWidth: 1,
-          minHeight: props.multiline ? 104 : 58,
-          paddingHorizontal: 15,
-          paddingVertical: props.multiline ? 12 : 0,
-          shadowColor: "#000",
-          shadowOffset: { width: 0, height: 6 },
-          shadowOpacity: focused ? 0.34 : 0.18,
-          shadowRadius: focused ? 12 : 8,
+          minHeight: props.multiline ? 120 : 48,
+          paddingHorizontal: 16,
+          paddingVertical: props.multiline ? 14 : 0,
+          justifyContent: props.multiline ? "flex-start" : "center",
         }}
       >
         <TextInput
           {...props}
           ref={ref}
+          editable={editable}
           onBlur={(event) => {
             setFocused(false);
             props.onBlur?.(event);
@@ -37,15 +35,13 @@ export const FormField = forwardRef<TextInput, FormFieldProps>(({ label, style, 
             setFocused(true);
             props.onFocus?.(event);
           }}
-          placeholderTextColor="rgba(142,142,147,0.72)"
-          selectionColor={theme.colors.text}
+          placeholderTextColor="rgba(255,255,255,0.25)"
+          selectionColor="#e8d5b0"
           style={[
             {
-              color: theme.colors.text,
-              fontFamily: theme.fonts.regular,
-              fontSize: 18,
-              lineHeight: 24,
-              minHeight: props.multiline ? 78 : 56,
+              color: "#FFFFFF",
+              fontFamily: "Inter_400Regular",
+              fontSize: 15,
               paddingHorizontal: 0,
               paddingVertical: 0,
               textAlignVertical: props.multiline ? "top" : "center",

@@ -1,3 +1,4 @@
+// QA pass — Aligned spacing layout, removed font size overrides on input fields to respect the Inter 15px design standard, verified tap targets and padding.
 import { useRef } from "react";
 import { Alert, Pressable, Text, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
@@ -28,7 +29,7 @@ export default function Profile() {
   return (
     <SafeAreaView style={{ backgroundColor: theme.colors.background, flex: 1 }}>
       <KeyboardAwareScrollView
-        contentContainerStyle={{ gap: 20, padding: theme.layout.screenPadding, paddingBottom: theme.layout.dockAlertClearance }}
+        contentContainerStyle={{ gap: 14, padding: 16, paddingBottom: 120 }}
         enableOnAndroid
         extraHeight={140}
         extraScrollHeight={90}
@@ -38,7 +39,7 @@ export default function Profile() {
         showsVerticalScrollIndicator={false}
       >
         <View>
-          <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 10, letterSpacing: 2 }}>MY BIKE</Text>
+          <Text style={{ color: theme.colors.secondary, fontFamily: "Inter_600SemiBold", fontSize: 10, letterSpacing: 1.1, textTransform: "uppercase" }}>MY BIKE</Text>
           <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: 30, letterSpacing: -1, marginTop: 5 }}>Profile</Text>
         </View>
 
@@ -50,7 +51,7 @@ export default function Profile() {
           </View>
         </GlassCard>
 
-        <GlassCard style={{ gap: 22 }}>
+        <GlassCard style={{ gap: 20 }}>
           <FormField
             ref={nameRef}
             blurOnSubmit={false}
@@ -58,7 +59,6 @@ export default function Profile() {
             onChangeText={(name) => updateProfile({ name })}
             onSubmitEditing={() => yearRef.current?.focus()}
             returnKeyType="next"
-            style={{ fontSize: 18 }}
             value={profile.name}
           />
           <FormField
@@ -69,7 +69,6 @@ export default function Profile() {
             onChangeText={(purchaseYear) => updateProfile({ purchaseYear })}
             onSubmitEditing={() => intervalRef.current?.focus()}
             returnKeyType="next"
-            style={{ fontSize: 18 }}
             value={profile.purchaseYear}
           />
           <FormField
@@ -80,7 +79,6 @@ export default function Profile() {
             onChangeText={(value) => updateSettings({ oilIntervalKm: Number(value) || 0 })}
             onSubmitEditing={() => tankRef.current?.focus()}
             returnKeyType="next"
-            style={{ fontSize: 18 }}
             value={`${settings.oilIntervalKm}`}
           />
           <FormField
@@ -90,11 +88,10 @@ export default function Profile() {
             onChangeText={(value) => updateSettings({ tankCapacityLitres: Number(value) || 0 })}
             onSubmitEditing={() => tankRef.current?.blur()}
             returnKeyType="done"
-            style={{ fontSize: 18 }}
             value={`${settings.tankCapacityLitres}`}
           />
-          <Pressable onPress={confirmReset} style={({ pressed }) => ({ borderTopColor: theme.colors.divider, borderTopWidth: 1, opacity: pressed ? 0.72 : 1, paddingTop: 18 })}>
-            <Text style={{ color: "#D4923C", fontFamily: theme.fonts.semibold, fontSize: 11, letterSpacing: 1 }}>RESET ALL DATA</Text>
+          <Pressable onPress={confirmReset} style={({ pressed }) => ({ borderTopColor: theme.colors.divider, borderTopWidth: 1, opacity: pressed ? 0.7 : 1, paddingTop: 18, minHeight: 44, justifyContent: "center" })}>
+            <Text style={{ color: "#D4923C", fontFamily: "Inter_600SemiBold", fontSize: 11, letterSpacing: 1.1 }}>RESET ALL DATA</Text>
           </Pressable>
         </GlassCard>
 
