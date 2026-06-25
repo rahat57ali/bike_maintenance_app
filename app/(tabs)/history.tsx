@@ -54,9 +54,7 @@ export default function History() {
           ))}
         </View>
 
-        {fuelLogs.length > 0 && (
-          <GlassCard><PriceTrendChart logs={fuelLogs} /></GlassCard>
-        )}
+        <GlassCard><PriceTrendChart logs={fuelLogs} /></GlassCard>
 
         {Object.entries(groups).map(([month, entries]) => (
           <View key={month}>

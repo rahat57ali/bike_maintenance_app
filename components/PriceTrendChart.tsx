@@ -1,37 +1,189 @@
-import { Text, View } from "react-native";
-import Svg, { Circle, Line, Polyline } from "react-native-svg";
+import { useState } from "react";
+import { Pressable, Text, View } from "react-native";
+import Svg, { Circle, G, Line, Polyline, Text as SvgText } from "react-native-svg";
 
 import { theme } from "@/constants/theme";
 import { FuelLog } from "@/store/types";
+import { formatCurrency } from "@/utils/formatting";
+
+type ChartTab = "fuel" | "price" | "average";
+type Point = {
+  date: string;
+  label: string;
+  value: number;
+};
+
+const chartTabs: { key: ChartTab; label: string }[] = [
+  { key: "fuel", label: "Fuel" },
+  { key: "price", label: "Price" },
+  { key: "average", label: "Average" },
+];
 
 export function PriceTrendChart({ logs }: { logs: FuelLog[] }) {
-  const data = [...logs].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)).slice(-12);
-  const values = data.map((item) => item.pricePerLitre);
-  const min = Math.min(...values, 0);
-  const max = Math.max(...values, 1);
-  const points = values
-    .map((value, index) => {
-      const x = values.length === 1 ? 150 : 10 + (index / (values.length - 1)) * 280;
-      const y = 100 - ((value - min) / Math.max(max - min, 1)) * 78;
-      return `${x},${y}`;
-    })
-    .join(" ");
+  const [activeTab, setActiveTab] = useState<ChartTab>("price");
+  const sortedLogs = getSortedFuelLogs(logs);
 
   return (
-    <View style={{ gap: 12 }}>
-      <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 9, letterSpacing: 2.5 }}>PETROL PRICE TREND · RS/L</Text>
-      {data.length ? (
-        <Svg height={112} viewBox="0 0 300 112" width="100%">
-          {[25, 60, 95].map((y) => <Line key={y} x1={0} x2={300} y1={y} y2={y} stroke={theme.colors.divider} strokeWidth={0.7} />)}
-          <Polyline points={points} fill="none" stroke={theme.colors.chrome} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.4} />
-          {points.split(" ").map((point) => {
-            const [cx, cy] = point.split(",").map(Number);
-            return <Circle key={point} cx={cx} cy={cy} r={3.8} fill={theme.colors.chrome} />;
-          })}
-        </Svg>
+    <View style={{ gap: 14 }}>
+      <View style={{ backgroundColor: theme.colors.surface, borderRadius: 22, flexDirection: "row", padding: 4, borderColor: "rgba(255,255,255,0.06)", borderWidth: 1 }}>
+        {chartTabs.map((tab) => {
+          const isSelected = activeTab === tab.key;
+          return (
+            <Pressable
+              key={tab.key}
+              onPress={() => setActiveTab(tab.key)}
+              style={({ pressed }) => ({
+                backgroundColor: isSelected ? "#e8d5b0" : pressed ? "rgba(255,255,255,0.06)" : "transparent",
+                borderRadius: 22,
+                flex: 1,
+                opacity: pressed ? 0.7 : 1,
+                paddingVertical: 10,
+              })}
+            >
+              <Text style={{ color: isSelected ? "#111111" : "rgba(255,255,255,0.5)", fontFamily: "Inter_600SemiBold", fontSize: 11, textAlign: "center" }}>{tab.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {activeTab === "average" ? (
+        <AverageEfficiencyChart logs={sortedLogs} />
+      ) : activeTab === "fuel" ? (
+        <FuelVolumeChart logs={sortedLogs} />
       ) : (
-        <Text style={{ color: theme.colors.muted, fontFamily: theme.fonts.light, paddingVertical: 38, textAlign: "center" }}>No fuel entries yet.</Text>
+        <PetrolPriceChart logs={sortedLogs} />
       )}
     </View>
   );
+}
+
+function PetrolPriceChart({ logs }: { logs: FuelLog[] }) {
+  const points = logs.slice(-12).map((log) => ({
+    date: log.date,
+    label: formatCurrency(log.pricePerLitre).replace(".00", ""),
+    value: log.pricePerLitre,
+  }));
+
+  return (
+    <LineChart
+      emptyText="No fuel entries yet."
+      points={points}
+      title="PETROL PRICE TREND - RS/L"
+      yLabelFormatter={(value) => formatCurrency(value).replace(".00", "")}
+    />
+  );
+}
+
+function AverageEfficiencyChart({ logs }: { logs: FuelLog[] }) {
+  const points = logs
+    .slice(1)
+    .map((log, index) => {
+      const previous = logs[index];
+      const distance = log.odometerKm - previous.odometerKm;
+      const value = distance > 0 && previous.litres > 0 ? distance / previous.litres : 0;
+      return {
+        date: log.date,
+        label: value ? value.toFixed(1) : "--",
+        value,
+      };
+    })
+    .filter((point) => point.value > 0)
+    .slice(-12);
+
+  return (
+    <LineChart
+      emptyText="Add at least 2 fuel entries to see efficiency trends"
+      points={points}
+      title="AVERAGE EFFICIENCY - KM/L"
+      yLabelFormatter={(value) => `${value.toFixed(1)}`}
+    />
+  );
+}
+
+function FuelVolumeChart({ logs }: { logs: FuelLog[] }) {
+  const points = logs.slice(-12).map((log) => ({
+    date: log.date,
+    label: `${trimDecimal(log.litres)}L`,
+    value: log.litres,
+  }));
+
+  return (
+    <LineChart
+      emptyText="No fuel entries yet."
+      points={points}
+      title="FUEL FILLS - LITRES"
+      yLabelFormatter={(value) => `${trimDecimal(value)}L`}
+    />
+  );
+}
+
+function LineChart({
+  emptyText,
+  points,
+  title,
+  yLabelFormatter,
+}: {
+  emptyText: string;
+  points: Point[];
+  title: string;
+  yLabelFormatter: (value: number) => string;
+}) {
+  const chartWidth = 320;
+  const chartHeight = 182;
+  const left = 42;
+  const right = 14;
+  const top = 34;
+  const bottom = 42;
+  const plotWidth = chartWidth - left - right;
+  const plotHeight = chartHeight - top - bottom;
+  const values = points.map((point) => point.value);
+  const min = values.length ? Math.min(...values) : 0;
+  const max = values.length ? Math.max(...values) : 0;
+  const range = Math.max(max - min, 1);
+  const coords = points.map((point, index) => {
+    const x = points.length === 1 ? left + plotWidth / 2 : left + (index / (points.length - 1)) * plotWidth;
+    const y = top + plotHeight - ((point.value - min) / range) * plotHeight;
+    return { ...point, x, y };
+  });
+  const polyline = coords.map((point) => `${point.x},${point.y}`).join(" ");
+
+  return (
+    <View style={{ backgroundColor: "#181818", borderColor: "rgba(255,255,255,0.06)", borderRadius: 16, borderWidth: 1, gap: 12, padding: 12 }}>
+      <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 9, letterSpacing: 2.5 }}>{title}</Text>
+      {points.length ? (
+        <Svg height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`} width="100%">
+          <Line x1={left} x2={chartWidth - right} y1={top} y2={top} stroke="rgba(255,255,255,0.08)" strokeWidth={0.7} />
+          <Line x1={left} x2={chartWidth - right} y1={top + plotHeight} y2={top + plotHeight} stroke="rgba(255,255,255,0.08)" strokeWidth={0.7} />
+          <SvgText fill="rgba(255,255,255,0.5)" fontSize={9} textAnchor="start" x={0} y={top + 3}>{yLabelFormatter(max)}</SvgText>
+          <SvgText fill="rgba(255,255,255,0.5)" fontSize={9} textAnchor="start" x={0} y={top + plotHeight + 3}>{yLabelFormatter(min)}</SvgText>
+          {coords.length > 1 && <Polyline points={polyline} fill="none" stroke="#e8d5b0" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} />}
+          {coords.map((point) => (
+            <G key={`${point.date}-${point.value}-${point.x}`}>
+              <SvgText fill="#FFFFFF" fontSize={9} fontWeight="600" textAnchor="middle" x={point.x} y={Math.max(10, point.y - 10)}>{point.label}</SvgText>
+              <Circle cx={point.x} cy={point.y} fill="#e8d5b0" r={3.8} />
+              <SvgText fill="rgba(255,255,255,0.5)" fontSize={9} textAnchor="middle" x={point.x} y={chartHeight - 12}>{formatChartDate(point.date)}</SvgText>
+            </G>
+          ))}
+        </Svg>
+      ) : (
+        <Text style={{ color: theme.colors.muted, fontFamily: theme.fonts.light, paddingVertical: 48, textAlign: "center" }}>{emptyText}</Text>
+      )}
+    </View>
+  );
+}
+
+function getSortedFuelLogs(logs: FuelLog[]) {
+  return [...logs]
+    .filter((log) => log.type === "fuel" && log.odometerKm > 0)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.odometerKm - b.odometerKm || a.id.localeCompare(b.id));
+}
+
+function formatChartDate(date: string) {
+  const parsed = new Date(`${date}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return new Intl.DateTimeFormat("en", { day: "2-digit", month: "short" }).format(parsed);
+}
+
+function trimDecimal(value: number) {
+  return Number.isInteger(value) ? `${value}` : value.toFixed(1);
 }
