@@ -9,7 +9,7 @@ import { BrandMark } from "@/components/BrandHeader";
 import { GlassCard } from "@/components/GlassCard";
 import { theme } from "@/constants/theme";
 import { useBikeStore } from "@/store/bikeStore";
-import { Entry, FuelLog, OilChange } from "@/store/types";
+import { Entry, ExpenseLog, FuelLog, NoteLog, OilChange } from "@/store/types";
 import { formatCurrency, formatKm, formatShortDate } from "@/utils/formatting";
 import { computeAvgDailyKm, getDaysUntilOilChange, getMaintenanceScore } from "@/utils/predictions";
 
@@ -27,18 +27,20 @@ export default function Dashboard() {
     0,
     ...fuelLogs.map((item) => item.odometerKm),
     ...oilChanges.map((item) => item.odometerKm),
-    ...expenses.map((item) => item.odometerKm || 0)
+    ...expenses.map((item) => item.odometerKm || 0),
+    ...notes.map((item) => item.odometerKm || 0)
   );
-  const lastOilKm = oilChanges.length ? Math.max(...oilChanges.map((item) => item.odometerKm)) : currentKm;
+  const latestOilChange = getLatestOilChange(oilChanges);
+  const lastOilKm = latestOilChange?.odometerKm ?? currentKm;
   const kmSinceOil = Math.max(currentKm - lastOilKm, 0);
   const rawRemaining = lastOilKm + settings.oilIntervalKm - currentKm;
   const remaining = Math.max(rawRemaining, 0);
-  const avgDaily = computeAvgDailyKm([...fuelLogs, ...oilChanges]);
+  const avgDaily = computeAvgDailyKm([...fuelLogs, ...oilChanges, ...expenses, ...notes].filter((item) => item.odometerKm !== undefined) as (Entry & { odometerKm: number })[]);
   const days = getDaysUntilOilChange(lastOilKm, settings.oilIntervalKm, avgDaily, currentKm);
   const lastFuel = fuelLogs[0];
   const hasData = fuelLogs.length > 0 || oilChanges.length > 0 || expenses.length > 0 || notes.length > 0;
   const hasOilBaseline = oilChanges.length > 0;
-  const monthlyFuelSpend = getMonthlyFuelSpend(fuelLogs);
+  const monthlySpend = getMonthlySpend(fuelLogs, expenses);
   const serviceState = getServiceState({ days, hasOilBaseline, rawRemaining, remaining });
   const healthScore = hasOilBaseline ? getMaintenanceScore(lastOilKm, settings.oilIntervalKm, currentKm) : 0;
   const healthSegments = Math.max(0, Math.min(10, Math.round(healthScore / 10)));
@@ -91,7 +93,7 @@ export default function Dashboard() {
           <View style={{ alignItems: "center", flexDirection: "row", gap: 10 }}>
             <Metric label="Odometer" value={hasData ? formatKm(currentKm) : "No km"} />
             <Metric efficiency={fuelEfficiency} label="Last petrol price" value={lastFuel ? `${formatCurrency(lastFuel.pricePerLitre)} / L` : "No fill"} />
-            <Metric label="Spent this month" value={monthlyFuelSpend ? formatCurrency(monthlyFuelSpend) : "Rs. 0"} />
+            <Metric label="Spent this month" value={monthlySpend ? formatCurrency(monthlySpend) : "Rs. 0"} />
           </View>
 
           <QuickActions />
@@ -132,25 +134,25 @@ type ServiceState = {
   subtitle: string;
 };
 
-import { ExpenseLog, NoteLog } from "@/store/types";
-
-function getMonthlyFuelSpend(logs: FuelLog[]) {
+function getMonthlySpend(fuelLogs: FuelLog[], expenses: ExpenseLog[]) {
   const now = new Date();
-  return logs.reduce((sum, log) => {
-    const date = new Date(log.loggedAt);
-    return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() ? sum + log.totalCost : sum;
-  }, 0);
+  const sameMonth = (date: string) => {
+    const parsed = new Date(`${date}T00:00:00`);
+    return parsed.getFullYear() === now.getFullYear() && parsed.getMonth() === now.getMonth();
+  };
+  const fuelSpend = fuelLogs.reduce((sum, log) => (sameMonth(log.date) ? sum + log.totalCost : sum), 0);
+  const expenseSpend = expenses.reduce((sum, log) => (sameMonth(log.date) ? sum + log.amount : sum), 0);
+  return fuelSpend + expenseSpend;
 }
 
 function getRecentEntries(fuelLogs: FuelLog[], oilChanges: OilChange[], expenses: ExpenseLog[], notes: NoteLog[]) {
-  return [
-    ...fuelLogs.map((item) => ({ ...item, type: "fuel" as const })),
-    ...oilChanges.map((item) => ({ ...item, type: "oil" as const })),
-    ...expenses.map((item) => ({ ...item, type: "expense" as const })),
-    ...notes.map((item) => ({ ...item, type: "note" as const })),
-  ]
-    .sort((a, b) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime())
+  return [...fuelLogs, ...oilChanges, ...expenses, ...notes]
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
     .slice(0, 3);
+}
+
+function getLatestOilChange(oilChanges: OilChange[]) {
+  return [...oilChanges].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))[0];
 }
 
 function getServiceState({
@@ -360,23 +362,23 @@ function RecentLogs({ entries }: { entries: Entry[] }) {
 
 function RecentLogRow({ entry, isLast }: { entry: Entry; isLast: boolean }) {
   let title = "Log Entry";
-  let subtitle = formatShortDate(entry.loggedAt);
+  let subtitle = formatShortDate(entry.date);
   let valueStr = "Log";
   let iconName: "droplet" | "wrench" | "receipt" | "note" = "note";
 
   if (entry.type === "fuel") {
     title = "Fuel Fill-up";
-    subtitle = `${formatShortDate(entry.loggedAt)} - ${formatKm(entry.odometerKm)}`;
+    subtitle = `${formatShortDate(entry.date)} - ${formatKm(entry.odometerKm)}`;
     valueStr = formatCurrency(entry.totalCost);
     iconName = "droplet";
-  } else if (entry.type === "oil") {
+  } else if (entry.type === "oil_change") {
     title = "Oil Service";
-    subtitle = `${formatShortDate(entry.loggedAt)} - ${formatKm(entry.odometerKm)}`;
+    subtitle = `${formatShortDate(entry.date)} - ${formatKm(entry.odometerKm)}`;
     valueStr = "Service";
     iconName = "wrench";
   } else if (entry.type === "expense") {
     title = entry.category;
-    subtitle = `${formatShortDate(entry.loggedAt)} - ${formatKm(entry.odometerKm)}`;
+    subtitle = `${formatShortDate(entry.date)} - ${formatKm(entry.odometerKm)}`;
     valueStr = formatCurrency(entry.amount);
     iconName = "receipt";
   } else if (entry.type === "note") {
@@ -416,7 +418,7 @@ function ActionIcon({ name, size = 20 }: { name: "droplet" | "wrench" | "receipt
 function getAverageFuelEfficiency(logs: FuelLog[]) {
   if (logs.length < 2) return 0;
 
-  const sorted = [...logs].sort((a, b) => a.odometerKm - b.odometerKm);
+  const sorted = [...logs].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const values = sorted.slice(1).flatMap((log, index) => {
     const previous = sorted[index];
     const distance = log.odometerKm - previous.odometerKm;

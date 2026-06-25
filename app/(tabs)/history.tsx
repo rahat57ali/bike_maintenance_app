@@ -11,26 +11,28 @@ import { useBikeStore } from "@/store/bikeStore";
 import { Entry } from "@/store/types";
 import { monthYear } from "@/utils/formatting";
 
-const filters = ["all", "fuel", "oil", "expense", "note"] as const;
+const filters = ["all", "fuel", "oil_change", "expense", "note"] as const;
+const filterLabels: Record<(typeof filters)[number], string> = {
+  all: "ALL",
+  fuel: "FUEL",
+  oil_change: "OIL",
+  expense: "EXPENSE",
+  note: "NOTE",
+};
 
 export default function History() {
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
   const fuelLogs = useBikeStore((state) => state.fuelLogs);
   const oilChanges = useBikeStore((state) => state.oilChanges);
-  const expenses = useBikeStore((state) => state.expenses) || [];
-  const notes = useBikeStore((state) => state.notes) || [];
+  const expenses = useBikeStore((state) => state.expenses);
+  const notes = useBikeStore((state) => state.notes);
 
   const groups = useMemo(() => {
-    const entries: Entry[] = [
-      ...fuelLogs.map((item) => ({ ...item, type: "fuel" as const })),
-      ...oilChanges.map((item) => ({ ...item, type: "oil" as const })),
-      ...expenses.map((item) => ({ ...item, type: "expense" as const })),
-      ...notes.map((item) => ({ ...item, type: "note" as const })),
-    ]
+    const entries: Entry[] = [...fuelLogs, ...oilChanges, ...expenses, ...notes]
       .filter((item) => filter === "all" || item.type === filter)
-      .sort((a, b) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime());
+      .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
     return entries.reduce<Record<string, Entry[]>>((result, entry) => {
-      const month = monthYear(entry.loggedAt);
+      const month = monthYear(entry.date);
       result[month] = [...(result[month] ?? []), entry];
       return result;
     }, {});
@@ -47,7 +49,7 @@ export default function History() {
         <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
           {filters.map((item) => (
             <Pressable key={item} onPress={() => setFilter(item)} style={({ pressed }) => ({ backgroundColor: filter === item ? theme.colors.chrome : pressed ? theme.colors.elevated : theme.colors.surface, borderColor: filter === item ? "transparent" : theme.colors.cardBorder, borderRadius: theme.radii.pill, borderWidth: 1, opacity: pressed ? 0.7 : 1, paddingHorizontal: 12, paddingVertical: 8, minHeight: 38, justifyContent: "center", marginBottom: 4 })}>
-              <Text style={{ color: filter === item ? "#000" : theme.colors.secondary, fontFamily: "Inter_600SemiBold", fontSize: 11 }}>{item.toUpperCase()}</Text>
+              <Text style={{ color: filter === item ? "#000" : theme.colors.secondary, fontFamily: "Inter_600SemiBold", fontSize: 11 }}>{filterLabels[item]}</Text>
             </Pressable>
           ))}
         </View>

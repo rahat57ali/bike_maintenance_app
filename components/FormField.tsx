@@ -1,8 +1,6 @@
 import { forwardRef, useState } from "react";
 import { Text, TextInput, TextInputProps, View } from "react-native";
 
-import { theme } from "@/constants/theme";
-
 type FormFieldProps = TextInputProps & { label: string; error?: string };
 
 export const FormField = forwardRef<TextInput, FormFieldProps>(({ label, style, editable = true, ...props }, ref) => {

@@ -1,6 +1,7 @@
 // QA pass — Restructured Add screen with a clean 2-tab layout ("Log Entry" and "Add Note"), a 3-category switcher within Log Entry, custom styled chips/inputs matching the design system, auto-calculation, camera scan integration, and custom save logic.
 import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, Text, TextInput, View } from "react-native";
+import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { router, useLocalSearchParams } from "expo-router";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,8 +9,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { FormField } from "@/components/FormField";
 import { GlassCard } from "@/components/GlassCard";
 import { theme } from "@/constants/theme";
-import { useBikeStore } from "@/store/bikeStore";
-import { formatCurrency } from "@/utils/formatting";
+import { getTodayDate, useBikeStore } from "@/store/bikeStore";
+import { formatCurrency, formatDisplayDate } from "@/utils/formatting";
 
 const EXPENSE_CATEGORIES = ["Parts", "Repair", "Wash", "Tyres", "Other"] as const;
 
@@ -31,6 +32,8 @@ export default function AddEntry() {
   const [notes, setNotes] = useState("");
   const [expenseCategory, setExpenseCategory] = useState<(typeof EXPENSE_CATEGORIES)[number]>("Parts");
   const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(getTodayDate());
+  const [showDatePicker, setShowDatePicker] = useState(false);
   
   // Note tab state
   const [noteOdometer, setNoteOdometer] = useState("");
@@ -79,8 +82,7 @@ export default function AddEntry() {
   }, [params, mainTab]);
 
   const save = () => {
-    const loggedAt = new Date().toISOString();
-    const id = `${Date.now()}`;
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
     if (mainTab === "entry") {
       const km = Number(odometer);
@@ -92,30 +94,33 @@ export default function AddEntry() {
         if (!pricePerLitre || !filled) return;
         addFuelLog({
           id,
+          type: "fuel",
+          date,
           odometerKm: km,
           pricePerLitre,
           litres: filled,
           totalCost: Number(total) || pricePerLitre * filled,
-          loggedAt,
         });
       } else if (category === "oil") {
         addOilChange({
           id,
+          type: "oil_change",
+          date,
           odometerKm: km,
           oilBrand: brand.trim(),
           notes: notes.trim(),
-          loggedAt,
         });
       } else if (category === "expense") {
         const expenseAmount = Number(amount);
         if (!expenseAmount) return;
         addExpense({
           id,
+          type: "expense",
+          date,
           odometerKm: km,
           category: expenseCategory,
           amount: expenseAmount,
           notes: notes.trim(),
-          loggedAt,
         });
       }
     } else {
@@ -123,9 +128,10 @@ export default function AddEntry() {
       if (!noteContent.trim()) return;
       addNote({
         id,
+        type: "note",
+        date,
         odometerKm: noteOdometer ? Number(noteOdometer) : undefined,
         notes: noteContent.trim(),
-        loggedAt,
       });
     }
 
@@ -139,7 +145,15 @@ export default function AddEntry() {
     setAmount("");
     setNoteOdometer("");
     setNoteContent("");
+    setDate(getTodayDate());
     router.replace("/");
+  };
+
+  const selectedDate = new Date(`${date}T12:00:00`);
+  const onDateChange = (_event: DateTimePickerEvent, nextDate?: Date) => {
+    if (Platform.OS === "android") setShowDatePicker(false);
+    if (!nextDate) return;
+    setDate(`${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, "0")}-${String(nextDate.getDate()).padStart(2, "0")}`);
   };
 
   return (
@@ -217,6 +231,16 @@ export default function AddEntry() {
             </View>
 
             <GlassCard style={{ gap: 20 }}>
+              <DateField date={date} onPress={() => setShowDatePicker(true)} />
+              {showDatePicker && (
+                <DateTimePicker
+                  display={Platform.OS === "ios" ? "spinner" : "default"}
+                  mode="date"
+                  onChange={onDateChange}
+                  value={selectedDate}
+                />
+              )}
+
               {/* Odometer Field */}
               <FormField
                 ref={odometerRef}
@@ -375,6 +399,16 @@ export default function AddEntry() {
         ) : (
           /* Add Note Tab */
           <GlassCard style={{ gap: 20 }}>
+            <DateField date={date} onPress={() => setShowDatePicker(true)} />
+            {showDatePicker && (
+              <DateTimePicker
+                display={Platform.OS === "ios" ? "spinner" : "default"}
+                mode="date"
+                onChange={onDateChange}
+                value={selectedDate}
+              />
+            )}
+
             <FormField
               ref={noteOdometerRef}
               blurOnSubmit={false}
@@ -417,5 +451,28 @@ export default function AddEntry() {
         </Pressable>
       </KeyboardAwareScrollView>
     </SafeAreaView>
+  );
+}
+
+function DateField({ date, onPress }: { date: string; onPress: () => void }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={{ color: "rgba(255,255,255,0.5)", fontFamily: "Inter_600SemiBold", fontSize: 11, fontWeight: "700", letterSpacing: 1.1, textTransform: "uppercase" }}>DATE</Text>
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => ({
+          backgroundColor: "#1A1A1A",
+          borderColor: pressed ? "rgba(232,213,176,0.4)" : "rgba(255,255,255,0.08)",
+          borderRadius: 12,
+          borderWidth: 1,
+          justifyContent: "center",
+          minHeight: 48,
+          opacity: pressed ? 0.82 : 1,
+          paddingHorizontal: 16,
+        })}
+      >
+        <Text style={{ color: "#FFFFFF", fontFamily: "Inter_400Regular", fontSize: 15 }}>{formatDisplayDate(date)}</Text>
+      </Pressable>
+    </View>
   );
 }

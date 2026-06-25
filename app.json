@@ -22,7 +22,8 @@
         {
           "cameraPermission": "Allow Farazio Moto to access the camera for odometer and pump scans."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true

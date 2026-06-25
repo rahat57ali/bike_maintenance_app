@@ -28,9 +28,12 @@ export function FloatingTabBar({ state, navigation }: BottomTabBarProps) {
   const activeRoute = state.routes[state.index]?.name;
   const fuelLogs = useBikeStore((store) => store.fuelLogs);
   const oilChanges = useBikeStore((store) => store.oilChanges);
+  const expenses = useBikeStore((store) => store.expenses);
+  const notes = useBikeStore((store) => store.notes);
   const intervalKm = useBikeStore((store) => store.settings.oilIntervalKm);
-  const currentKm = Math.max(0, ...fuelLogs.map((item) => item.odometerKm), ...oilChanges.map((item) => item.odometerKm));
-  const lastOilKm = oilChanges.length ? Math.max(...oilChanges.map((item) => item.odometerKm)) : currentKm;
+  const currentKm = Math.max(0, ...fuelLogs.map((item) => item.odometerKm), ...oilChanges.map((item) => item.odometerKm), ...expenses.map((item) => item.odometerKm), ...notes.map((item) => item.odometerKm || 0));
+  const latestOilChange = [...oilChanges].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))[0];
+  const lastOilKm = latestOilChange?.odometerKm ?? currentKm;
   const score = getMaintenanceScore(lastOilKm, intervalKm, currentKm);
   const showOilAlert = activeRoute !== "add" && oilChanges.length > 0 && currentKm > 0 && score <= 20;
 

@@ -16,7 +16,7 @@ export function EntryRow({ entry }: { entry: Entry }) {
 
   let typeChar = "N";
   if (entry.type === "fuel") typeChar = "F";
-  else if (entry.type === "oil") typeChar = "O";
+  else if (entry.type === "oil_change") typeChar = "O";
   else if (entry.type === "expense") typeChar = "E";
 
   return (
@@ -32,14 +32,14 @@ export function EntryRow({ entry }: { entry: Entry }) {
           <Text numberOfLines={1} style={{ color: theme.colors.secondary, fontFamily: "Inter_400Regular", fontSize: 11 }}>
             {entry.type === "fuel"
               ? `${formatCurrency(entry.pricePerLitre)}/L · ${entry.litres}L · ${formatCurrency(entry.totalCost)}`
-              : entry.type === "oil"
+              : entry.type === "oil_change"
               ? entry.oilBrand || "Oil change"
               : entry.type === "expense"
               ? `${entry.category} · ${formatCurrency(entry.amount)}`
               : entry.notes}
           </Text>
         </View>
-        <Text style={{ color: theme.colors.muted, fontFamily: "Inter_400Regular", fontSize: 10 }}>{formatShortDate(entry.loggedAt)}</Text>
+        <Text style={{ color: theme.colors.muted, fontFamily: "Inter_400Regular", fontSize: 10 }}>{formatShortDate(entry.date)}</Text>
       </GlassCard>
     </Pressable>
   );

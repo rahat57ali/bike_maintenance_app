@@ -7,7 +7,7 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
 import { theme } from "@/constants/theme";
-import { useBikeStore } from "@/store/bikeStore";
+import { normalizeStoredState, useBikeStore } from "@/store/bikeStore";
 
 const STORAGE_KEY = "farazio-moto-v3";
 
@@ -22,9 +22,7 @@ export default function RootLayout() {
       if (value) {
         const parsed = JSON.parse(value);
         useBikeStore.setState({
-          ...parsed,
-          expenses: parsed.expenses || [],
-          notes: parsed.notes || [],
+          ...normalizeStoredState(parsed),
         });
       }
       useBikeStore.getState().setHydrated(true);

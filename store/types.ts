@@ -1,34 +1,38 @@
-export interface FuelLog {
+export type EntryType = "fuel" | "oil_change" | "expense" | "note";
+
+interface BaseEntry {
   id: string;
+  date: string;
+  loggedAt?: string;
+}
+
+export interface FuelLog extends BaseEntry {
+  type: "fuel";
   odometerKm: number;
   pricePerLitre: number;
   litres: number;
   totalCost: number;
-  loggedAt: string;
 }
 
-export interface OilChange {
-  id: string;
+export interface OilChange extends BaseEntry {
+  type: "oil_change";
   odometerKm: number;
   oilBrand?: string;
   notes?: string;
-  loggedAt: string;
 }
 
-export interface ExpenseLog {
-  id: string;
+export interface ExpenseLog extends BaseEntry {
+  type: "expense";
   odometerKm: number;
   category: "Parts" | "Repair" | "Wash" | "Tyres" | "Other";
   amount: number;
   notes?: string;
-  loggedAt: string;
 }
 
-export interface NoteLog {
-  id: string;
+export interface NoteLog extends BaseEntry {
+  type: "note";
   odometerKm?: number;
   notes: string;
-  loggedAt: string;
 }
 
 export interface BikeProfile {
@@ -42,8 +46,4 @@ export interface Settings {
   tankCapacityLitres: number;
 }
 
-export type Entry =
-  | ({ type: "fuel" } & FuelLog)
-  | ({ type: "oil" } & OilChange)
-  | ({ type: "expense" } & ExpenseLog)
-  | ({ type: "note" } & NoteLog);
+export type Entry = FuelLog | OilChange | ExpenseLog | NoteLog;

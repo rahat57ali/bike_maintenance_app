@@ -5,7 +5,7 @@ import { theme } from "@/constants/theme";
 import { FuelLog } from "@/store/types";
 
 export function PriceTrendChart({ logs }: { logs: FuelLog[] }) {
-  const data = [...logs].reverse().slice(-12);
+  const data = [...logs].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)).slice(-12);
   const values = data.map((item) => item.pricePerLitre);
   const min = Math.min(...values, 0);
   const max = Math.max(...values, 1);
