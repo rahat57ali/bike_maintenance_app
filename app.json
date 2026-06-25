@@ -34,8 +34,16 @@
         "backgroundColor": "#000000"
       },
       "permissions": [
-        "CAMERA"
+        "CAMERA",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
       ]
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "206790ca-9e04-408d-9451-588031f259f7"
+      }
     }
   }
 }
