@@ -269,9 +269,9 @@ function Metric({
 
 function QuickActions() {
   const actions = [
-    { icon: "droplet" as const, label: "Log Fuel", params: { tab: "entry", category: "fuel" } },
-    { icon: "wrench" as const, label: "Log Service", params: { tab: "entry", category: "oil" } },
-    { icon: "receipt" as const, label: "Log Expense", params: { tab: "entry", category: "expense" } },
+    { icon: "droplet" as const, label: "Log Fuel", params: { tab: "log", category: "fuel" } },
+    { icon: "wrench" as const, label: "Log Service", params: { tab: "log", category: "oil" } },
+    { icon: "receipt" as const, label: "Log Expense", params: { tab: "log", category: "expense" } },
     { icon: "note" as const, label: "Add Note", params: { tab: "note" } },
   ];
 

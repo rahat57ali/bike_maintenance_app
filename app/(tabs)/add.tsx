@@ -11,7 +11,6 @@ import { FormField } from "@/components/FormField";
 import { GlassCard } from "@/components/GlassCard";
 import { theme } from "@/constants/theme";
 import { getTodayDate, useBikeStore } from "@/store/bikeStore";
-import { formatCurrency } from "@/utils/formatting";
 
 const EXPENSE_CATEGORIES = ["Parts", "Repair", "Wash", "Tyres", "Other"] as const;
 
@@ -45,8 +44,7 @@ export default function AddEntry() {
   const addExpense = useBikeStore((state) => state.addExpense);
   const addNote = useBikeStore((state) => state.addNote);
 
-  // Auto-calculated total fuel cost
-  const calculatedFuelTotal = Number(price) * Number(litres);
+  const calculatedFuelTotal = Math.round(Number(price) * Number(litres));
 
   // Refs
   const odometerRef = useRef<TextInput>(null);
@@ -73,7 +71,7 @@ export default function AddEntry() {
     
     if (params.tab === "note") {
       setMainTab("note");
-    } else if (params.tab === "entry") {
+    } else if (params.tab === "log" || params.tab === "entry") {
       setMainTab("entry");
     }
     
@@ -100,7 +98,7 @@ export default function AddEntry() {
           odometerKm: km,
           pricePerLitre,
           litres: filled,
-          totalCost: Number(total) || pricePerLitre * filled,
+          totalCost: Number(total) || calculatedFuelTotal,
         });
       } else if (category === "oil") {
         addOilChange({
@@ -204,7 +202,6 @@ export default function AddEntry() {
 
         {mainTab === "entry" ? (
           <View style={{ gap: 20 }}>
-            {/* Category selection row inside Log Entry */}
             <View style={{ flexDirection: "row", gap: 8, justifyContent: "space-between" }}>
               {(["fuel", "oil", "expense"] as const).map((cat) => {
                 const label = cat === "fuel" ? "Fuel Fill" : cat === "oil" ? "Oil Change" : "Expense";
@@ -214,8 +211,8 @@ export default function AddEntry() {
                     key={cat}
                     onPress={() => setCategory(cat)}
                     style={({ pressed }) => ({
-                      backgroundColor: isSelected ? "rgba(232,213,176,0.12)" : "rgba(255,255,255,0.04)",
-                      borderColor: isSelected ? "#e8d5b0" : "rgba(255,255,255,0.06)",
+                      backgroundColor: isSelected ? "#e8d5b0" : "rgba(255,255,255,0.06)",
+                      borderColor: isSelected ? "transparent" : "rgba(255,255,255,0.06)",
                       borderWidth: 1,
                       borderRadius: 22,
                       paddingVertical: 10,
@@ -225,7 +222,7 @@ export default function AddEntry() {
                       opacity: pressed ? 0.7 : 1,
                     })}
                   >
-                    <Text style={{ color: isSelected ? "#e8d5b0" : "rgba(255,255,255,0.5)", fontFamily: "Inter_600SemiBold", fontSize: 11 }}>{label}</Text>
+                    <Text style={{ color: isSelected ? "#111111" : "rgba(255,255,255,0.5)", fontFamily: "Inter_600SemiBold", fontSize: 13 }}>{label}</Text>
                   </Pressable>
                 );
               })}
@@ -289,7 +286,7 @@ export default function AddEntry() {
                     label="Total cost (Rs.)"
                     onChangeText={setTotal}
                     onSubmitEditing={save}
-                    placeholder={calculatedFuelTotal ? formatCurrency(calculatedFuelTotal) : "0.00"}
+                    placeholder="0"
                     returnKeyType="done"
                     editable={false} // Auto-calculated visual feedback
                     value={total || (calculatedFuelTotal ? String(calculatedFuelTotal) : "")}
@@ -336,7 +333,7 @@ export default function AddEntry() {
                             key={cat}
                             onPress={() => setExpenseCategory(cat)}
                             style={({ pressed }) => ({
-                              backgroundColor: isCatSelected ? "#e8d5b0" : "rgba(255,255,255,0.04)",
+                              backgroundColor: isCatSelected ? "#e8d5b0" : "rgba(255,255,255,0.06)",
                               borderRadius: 20,
                               borderColor: isCatSelected ? "transparent" : "rgba(255,255,255,0.06)",
                               borderWidth: 1,
@@ -345,7 +342,7 @@ export default function AddEntry() {
                               opacity: pressed ? 0.7 : 1,
                             })}
                           >
-                            <Text style={{ color: isCatSelected ? "#111111" : "rgba(255,255,255,0.5)", fontFamily: "Inter_600SemiBold", fontSize: 11 }}>{cat}</Text>
+                            <Text style={{ color: isCatSelected ? "#111111" : "rgba(255,255,255,0.5)", fontFamily: "Inter_600SemiBold", fontSize: 13 }}>{cat}</Text>
                           </Pressable>
                         );
                       })}
@@ -411,26 +408,27 @@ export default function AddEntry() {
             )}
 
             <FormField
-              ref={noteOdometerRef}
-              blurOnSubmit={false}
-              keyboardType="numeric"
-              label="Odometer (km, optional)"
-              onChangeText={setNoteOdometer}
-              onSubmitEditing={() => noteContentRef.current?.focus()}
-              placeholder="0 km"
-              returnKeyType="next"
-              value={noteOdometer}
-            />
-            <FormField
               ref={noteContentRef}
-              blurOnSubmit
+              blurOnSubmit={false}
               label="Note Content"
               multiline
               numberOfLines={6}
               onChangeText={setNoteContent}
-              placeholder="Write down any issues or observations..."
+              onSubmitEditing={() => noteOdometerRef.current?.focus()}
+              placeholder="Write your note..."
+              returnKeyType="next"
               style={{ minHeight: 120, textAlignVertical: "top" }}
               value={noteContent}
+            />
+            <FormField
+              ref={noteOdometerRef}
+              keyboardType="numeric"
+              label="Odometer (km, optional)"
+              onChangeText={setNoteOdometer}
+              onSubmitEditing={save}
+              placeholder="0 km"
+              returnKeyType="done"
+              value={noteOdometer}
             />
           </GlassCard>
         )}
