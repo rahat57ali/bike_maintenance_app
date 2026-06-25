@@ -50,6 +50,7 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <Stack screenOptions={{ animation: "fade", contentStyle: { backgroundColor: theme.colors.background }, headerShown: false }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="edit-entry" />
         <Stack.Screen name="scanner" options={{ presentation: "fullScreenModal" }} />
       </Stack>
     </>
