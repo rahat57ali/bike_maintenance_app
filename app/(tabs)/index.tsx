@@ -7,13 +7,12 @@ import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from "react-na
 
 import { BrandMark } from "@/components/BrandHeader";
 import { GlassCard } from "@/components/GlassCard";
+import { getBikeImage } from "@/constants/bikeImageMap";
 import { theme } from "@/constants/theme";
 import { useBikeStore } from "@/store/bikeStore";
 import { Entry, ExpenseLog, FuelLog, NoteLog, OilChange } from "@/store/types";
 import { formatCurrency, formatKm, formatShortDate } from "@/utils/formatting";
 import { computeAvgDailyKm, getDaysUntilOilChange, getMaintenanceScore } from "@/utils/predictions";
-
-const bikeImage = require("../../assets/bike/pridor-hero.png");
 
 export default function Dashboard() {
   const profile = useBikeStore((state) => state.profile);
@@ -46,6 +45,7 @@ export default function Dashboard() {
   const serviceProgress = settings.oilIntervalKm > 0 ? Math.max(0, Math.min(1, kmSinceOil / settings.oilIntervalKm)) : 0;
   const fuelEfficiency = getRecentFuelEfficiency(fuelLogs);
   const recentEntries = getRecentEntries(fuelLogs, oilChanges, expenses, notes);
+  const bikeImage = getBikeImage(profile.company, profile.model, profile.color);
 
   return (
     <SafeAreaView style={{ backgroundColor: theme.colors.background, flex: 1 }}>

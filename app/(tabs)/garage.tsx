@@ -1,12 +1,13 @@
 // QA pass — Aligned spacing layout, removed font size overrides on input fields to respect the Inter 15px design standard, verified tap targets and padding.
 import { useRef } from "react";
-import { Alert, Pressable, Text, TextInput, View } from "react-native";
+import { Alert, GestureResponderEvent, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BrandLockup, BrandMark } from "@/components/BrandHeader";
 import { FormField } from "@/components/FormField";
 import { GlassCard } from "@/components/GlassCard";
+import { bikeCatalog, bikeCompanies, BikeColor, BikeCompany, BikeModel, colorHexMap } from "@/constants/bikeCatalog";
 import { theme } from "@/constants/theme";
 import { useBikeStore } from "@/store/bikeStore";
 import { formatKm } from "@/utils/formatting";
@@ -20,11 +21,30 @@ export default function Profile() {
   const updateSettings = useBikeStore((state) => state.updateSettings);
   const reset = useBikeStore((state) => state.reset);
   const currentKm = Math.max(0, ...fuelLogs.map((item) => item.odometerKm), ...oilChanges.map((item) => item.odometerKm));
-  const nameRef = useRef<TextInput>(null);
   const yearRef = useRef<TextInput>(null);
   const intervalRef = useRef<TextInput>(null);
   const tankRef = useRef<TextInput>(null);
+  const selectedCompany = profile.company || "Atlas Honda";
+  const selectedModels = bikeCatalog[selectedCompany];
   const confirmReset = () => Alert.alert("Reset all data?", "Every fuel and oil entry will be removed.", [{ text: "Cancel", style: "cancel" }, { text: "Reset", style: "destructive", onPress: reset }]);
+
+  const selectCompany = (company: BikeCompany) => {
+    updateProfile({ company });
+  };
+
+  const selectModel = (model: BikeModel, color: BikeColor = model.colors[0]) => {
+    updateProfile({
+      company: selectedCompany,
+      color,
+      model: model.model,
+      name: model.model,
+      cc: getModelCc(model.model, profile.cc),
+    });
+    updateSettings({
+      reserveTankLitres: model.reserveTankLitres,
+      tankCapacityLitres: model.tankCapacityLitres,
+    });
+  };
 
   return (
     <SafeAreaView style={{ backgroundColor: theme.colors.background, flex: 1 }}>
@@ -52,15 +72,83 @@ export default function Profile() {
         </GlassCard>
 
         <GlassCard style={{ gap: 20 }}>
-          <FormField
-            ref={nameRef}
-            blurOnSubmit={false}
-            label="Bike name"
-            onChangeText={(name) => updateProfile({ name })}
-            onSubmitEditing={() => yearRef.current?.focus()}
-            returnKeyType="next"
-            value={profile.name}
-          />
+          <View style={{ gap: 10 }}>
+            <Text style={{ color: "rgba(255,255,255,0.5)", fontFamily: "Inter_600SemiBold", fontSize: 11, fontWeight: "700", letterSpacing: 1.1, textTransform: "uppercase" }}>Company</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {bikeCompanies.map((company) => {
+                const selected = selectedCompany === company;
+                return (
+                  <Pressable
+                    key={company}
+                    onPress={() => selectCompany(company)}
+                    style={({ pressed }) => ({
+                      backgroundColor: selected ? "#e8d5b0" : theme.colors.surface,
+                      borderColor: selected ? "transparent" : theme.colors.cardBorder,
+                      borderRadius: theme.radii.pill,
+                      borderWidth: 1,
+                      opacity: pressed ? 0.7 : 1,
+                      paddingHorizontal: 14,
+                      paddingVertical: 10,
+                    })}
+                  >
+                    <Text style={{ color: selected ? "#111111" : theme.colors.secondary, fontFamily: "Inter_600SemiBold", fontSize: 12 }}>{company}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          <View style={{ gap: 10 }}>
+            <Text style={{ color: "rgba(255,255,255,0.5)", fontFamily: "Inter_600SemiBold", fontSize: 11, fontWeight: "700", letterSpacing: 1.1, textTransform: "uppercase" }}>Model</Text>
+            {selectedModels.map((model) => {
+              const selected = profile.company === selectedCompany && profile.model === model.model;
+              const selectedColor = selected && model.colors.includes(profile.color as BikeColor) ? (profile.color as BikeColor) : model.colors[0];
+              return (
+                <Pressable
+                  key={model.model}
+                  onPress={() => selectModel(model, selectedColor)}
+                  style={({ pressed }) => ({
+                    backgroundColor: "#181818",
+                    borderColor: selected ? "#e8d5b0" : "rgba(255,255,255,0.06)",
+                    borderRadius: 14,
+                    borderWidth: 1,
+                    gap: 9,
+                    opacity: pressed ? 0.78 : 1,
+                    paddingHorizontal: 16,
+                    paddingVertical: 14,
+                  })}
+                >
+                  <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
+                    <Text style={{ color: theme.colors.text, flex: 1, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>{model.model}</Text>
+                    <View style={{ flexDirection: "row", gap: 7 }}>
+                      {model.colors.map((color) => (
+                        <Pressable
+                          key={color}
+                          hitSlop={8}
+                          onPress={(event: GestureResponderEvent) => {
+                            event.stopPropagation();
+                            selectModel(model, color);
+                          }}
+                          style={{
+                            backgroundColor: colorHexMap[color],
+                            borderColor: color.includes("Black") ? "rgba(255,255,255,0.7)" : selectedColor === color && selected ? "#e8d5b0" : "transparent",
+                            borderRadius: 6,
+                            borderWidth: color.includes("Black") || (selectedColor === color && selected) ? 1 : 0,
+                            height: 12,
+                            width: 12,
+                          }}
+                        />
+                      ))}
+                    </View>
+                  </View>
+                  <Text style={{ color: theme.colors.secondary, fontFamily: "Inter_400Regular", fontSize: 12 }}>
+                    {model.tankCapacityLitres.toFixed(1)} L total · {model.reserveTankLitres.toFixed(1)} L reserve
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
           <FormField
             ref={yearRef}
             blurOnSubmit={false}
@@ -102,4 +190,9 @@ export default function Profile() {
       </KeyboardAwareScrollView>
     </SafeAreaView>
   );
+}
+
+function getModelCc(model: string, fallback: number) {
+  const match = model.match(/(\d{2,3})/);
+  return match ? Number(match[1]) : fallback;
 }

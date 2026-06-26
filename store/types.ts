@@ -1,3 +1,5 @@
+import type { BikeColor, BikeCompany } from "@/constants/bikeCatalog";
+
 export type EntryType = "fuel" | "oil_change" | "expense" | "note";
 
 interface BaseEntry {
@@ -36,6 +38,9 @@ export interface NoteLog extends BaseEntry {
 }
 
 export interface BikeProfile {
+  company?: BikeCompany;
+  color?: BikeColor;
+  model?: string;
   name: string;
   cc: number;
   purchaseYear: string;
@@ -43,6 +48,7 @@ export interface BikeProfile {
 
 export interface Settings {
   oilIntervalKm: number;
+  reserveTankLitres: number;
   tankCapacityLitres: number;
 }
 

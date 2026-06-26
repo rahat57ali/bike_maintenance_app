@@ -27,8 +27,8 @@ interface BikeState {
 }
 
 const initialData = {
-  profile: { name: "Honda CD70 Pridor", cc: 100, purchaseYear: "2022" },
-  settings: { oilIntervalKm: 1500, tankCapacityLitres: 3.8 },
+  profile: { company: "Atlas Honda" as const, color: "Red" as const, model: "Pridor", name: "Pridor", cc: 100, purchaseYear: "2022" },
+  settings: { oilIntervalKm: 1500, reserveTankLitres: 1.5, tankCapacityLitres: 9.7 },
   fuelLogs: [] satisfies FuelLog[],
   oilChanges: [] satisfies OilChange[],
   expenses: [] satisfies ExpenseLog[],
