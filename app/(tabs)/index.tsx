@@ -46,6 +46,7 @@ export default function Dashboard() {
   const fuelEfficiency = getRecentFuelEfficiency(fuelLogs);
   const recentEntries = getRecentEntries(fuelLogs, oilChanges, expenses, notes);
   const bikeImage = getBikeImage(profile.company, profile.model, profile.color);
+  const heroWatermark = `${getDisplayBrand(profile.company)} ${profile.model || profile.name}`.trim();
 
   return (
     <SafeAreaView style={{ backgroundColor: theme.colors.background, flex: 1 }}>
@@ -78,7 +79,7 @@ export default function Dashboard() {
           </View>
 
           <View style={{ height: 250, marginTop: 2, overflow: "hidden" }}>
-            <Text style={{ color: "rgba(255,255,255,0.04)", fontFamily: theme.fonts.display, fontSize: 88, left: 14, letterSpacing: 2, lineHeight: 94, position: "absolute", top: 28 }}>Honda Pridor</Text>
+            <Text style={{ color: "rgba(255,255,255,0.04)", fontFamily: theme.fonts.display, fontSize: 88, left: 14, letterSpacing: 2, lineHeight: 94, position: "absolute", top: 28 }}>{heroWatermark}</Text>
             <GroundGlow />
             <Image resizeMode="contain" source={bikeImage} style={{ height: 232, left: -54, position: "absolute", top: 8, width: "128%" }} />
             <LinearGradient colors={["transparent", theme.colors.background]} end={{ x: 1, y: 0 }} start={{ x: 0.75, y: 0 }} style={{ bottom: 14, position: "absolute", right: 0, top: 0, width: 110 }} />
@@ -130,6 +131,13 @@ export default function Dashboard() {
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+function getDisplayBrand(company?: string) {
+  if (company === "Atlas Honda") return "Honda";
+  if (company === "Suzuki Pakistan") return "Suzuki";
+  if (company === "Yamaha Pakistan") return "Yamaha";
+  return company || "";
 }
 
 type ServiceState = {
