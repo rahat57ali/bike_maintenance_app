@@ -105,7 +105,6 @@ export default function Profile() {
       >
         <View>
           <Text style={{ color: theme.colors.secondary, fontFamily: "Inter_600SemiBold", fontSize: 10, letterSpacing: 1.1, textTransform: "uppercase" }}>MY BIKE</Text>
-          <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: 30, letterSpacing: -1, marginTop: 5 }}>Profile</Text>
         </View>
 
         <GlassCard style={{ flexDirection: "row", gap: 18, minHeight: 170 }}>
