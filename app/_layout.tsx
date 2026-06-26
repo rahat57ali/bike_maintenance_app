@@ -6,10 +6,9 @@ import { Inter_300Light, Inter_400Regular, Inter_600SemiBold, useFonts as useInt
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
+import { STORAGE_KEY } from "@/constants/storage";
 import { theme } from "@/constants/theme";
 import { normalizeStoredState, useBikeStore } from "@/store/bikeStore";
-
-const STORAGE_KEY = "farazio-moto-v3";
 
 export default function RootLayout() {
   const [interLoaded] = useInterFonts({ Inter_300Light, Inter_400Regular, Inter_600SemiBold });
