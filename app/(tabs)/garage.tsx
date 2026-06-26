@@ -1,13 +1,14 @@
 // QA pass — Aligned spacing layout, removed font size overrides on input fields to respect the Inter 15px design standard, verified tap targets and padding.
 import { useRef } from "react";
-import { Alert, GestureResponderEvent, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, GestureResponderEvent, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { BrandLockup, BrandMark } from "@/components/BrandHeader";
+import { BrandLockup } from "@/components/BrandHeader";
 import { FormField } from "@/components/FormField";
 import { GlassCard } from "@/components/GlassCard";
 import { bikeCatalog, bikeCompanies, BikeColor, BikeCompany, BikeModel, colorHexMap } from "@/constants/bikeCatalog";
+import { getAvailableBikeColors, getBikeImage } from "@/constants/bikeImageMap";
 import { theme } from "@/constants/theme";
 import { useBikeStore } from "@/store/bikeStore";
 import { formatKm } from "@/utils/formatting";
@@ -25,14 +26,17 @@ export default function Profile() {
   const intervalRef = useRef<TextInput>(null);
   const tankRef = useRef<TextInput>(null);
   const selectedCompany = profile.company || "Atlas Honda";
-  const selectedModels = bikeCatalog[selectedCompany];
+  const selectedModels = bikeCatalog[selectedCompany]
+    .map((model) => ({ ...model, availableColors: getAvailableBikeColors(selectedCompany, model.model, model.colors) }))
+    .filter((model) => model.availableColors.length > 0);
+  const bikeImage = getBikeImage(profile.company, profile.model, profile.color);
   const confirmReset = () => Alert.alert("Reset all data?", "Every fuel and oil entry will be removed.", [{ text: "Cancel", style: "cancel" }, { text: "Reset", style: "destructive", onPress: reset }]);
 
   const selectCompany = (company: BikeCompany) => {
     updateProfile({ company });
   };
 
-  const selectModel = (model: BikeModel, color: BikeColor = model.colors[0]) => {
+  const selectModel = (model: BikeModel, color: BikeColor) => {
     updateProfile({
       company: selectedCompany,
       color,
@@ -64,7 +68,9 @@ export default function Profile() {
         </View>
 
         <GlassCard style={{ flexDirection: "row", gap: 18, minHeight: 170 }}>
-          <View style={{ alignItems: "center", flex: 1, justifyContent: "center" }}><BrandMark size={96} /></View>
+          <View style={{ alignItems: "center", flex: 1, justifyContent: "center", overflow: "hidden" }}>
+            <Image resizeMode="contain" source={bikeImage} style={{ height: 118, width: "125%" }} />
+          </View>
           <View style={{ flex: 1.3, justifyContent: "center" }}>
             <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: 22, letterSpacing: -0.5 }}>{profile.name}</Text>
             <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 11, lineHeight: 21, marginTop: 8 }}>{profile.cc}cc{"\n"}Purchased: {profile.purchaseYear}{"\n"}Total distance: {formatKm(currentKm)}</Text>
@@ -102,7 +108,7 @@ export default function Profile() {
             <Text style={{ color: "rgba(255,255,255,0.5)", fontFamily: "Inter_600SemiBold", fontSize: 11, fontWeight: "700", letterSpacing: 1.1, textTransform: "uppercase" }}>Model</Text>
             {selectedModels.map((model) => {
               const selected = profile.company === selectedCompany && profile.model === model.model;
-              const selectedColor = selected && model.colors.includes(profile.color as BikeColor) ? (profile.color as BikeColor) : model.colors[0];
+              const selectedColor = selected && model.availableColors.includes(profile.color as BikeColor) ? (profile.color as BikeColor) : model.availableColors[0];
               return (
                 <Pressable
                   key={model.model}
@@ -121,7 +127,7 @@ export default function Profile() {
                   <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
                     <Text style={{ color: theme.colors.text, flex: 1, fontFamily: "Inter_600SemiBold", fontSize: 14 }}>{model.model}</Text>
                     <View style={{ flexDirection: "row", gap: 7 }}>
-                      {model.colors.map((color) => (
+                      {model.availableColors.map((color) => (
                         <Pressable
                           key={color}
                           hitSlop={8}
