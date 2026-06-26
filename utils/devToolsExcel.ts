@@ -9,7 +9,37 @@ import { Entry, ExpenseLog, FuelLog, NoteLog, OilChange } from "@/store/types";
 
 const sheetName = "farazio_moto_data";
 const headers = ["date", "type", "odometer", "price_per_litre", "litres_filled", "total_cost", "oil_brand", "expense_category", "notes"] as const;
-type ImportResult = { added: number; skipped: number; validRows: number };
+const ignoredHeaders = ["row_number", "date", "type", "odometer", "reason"] as const;
+
+export type ImportIssue = {
+  date: string;
+  odometer: string;
+  reason: ImportReason;
+  rowNumber: number;
+  type: string;
+};
+export type ImportReason =
+  | "Invalid or missing date (expected YYYY-MM-DD)"
+  | "Missing or invalid type (expected fuel / oil_change / expense / note)"
+  | "Missing odometer value"
+  | "Duplicate entry (date + type + odometer already exists)"
+  | "Price per litre missing or non-numeric"
+  | "Litres filled missing or non-numeric";
+export type ImportProgress = {
+  current: number;
+  detected: number;
+  duplicates: number;
+  ignored: number;
+  imported: number;
+  total: number;
+};
+export type ImportResult = ImportProgress & {
+  duplicateRows: ImportIssue[];
+  ignoredRows: ImportIssue[];
+  validRows: number;
+};
+
+type ParsedRow = { entry?: Entry; issue?: ImportIssue };
 type PersistedData = {
   expenses: ExpenseLog[];
   fuelLogs: FuelLog[];
@@ -19,40 +49,58 @@ type PersistedData = {
   settings: ReturnType<typeof useBikeStore.getState>["settings"];
 };
 
-export async function importWorkbook(uri: string): Promise<ImportResult> {
+export async function importWorkbook(uri: string, onProgress?: (progress: ImportProgress) => void): Promise<ImportResult> {
   const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
   const workbook = XLSX.read(base64, { type: "base64" });
   const sheet = workbook.Sheets[sheetName];
   if (!sheet) throw new Error(`Invalid file format. Sheet '${sheetName}' not found.`);
 
-  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { blankrows: false, defval: undefined, header: 1, raw: false });
-  const importedEntries = rows.slice(1).map(parseRow);
-  const validEntries = importedEntries.filter((entry): entry is Entry => Boolean(entry));
-  const skippedInvalid = importedEntries.length - validEntries.length;
-  if (!validEntries.length) return { added: 0, skipped: skippedInvalid, validRows: 0 };
-
+  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { blankrows: false, defval: undefined, header: 1, raw: false }).slice(1);
   const existing = await readPersistedData();
-  const existingEntries = getAllEntries(existing);
-  const existingKeys = new Set(existingEntries.map(dedupeKey));
+  const existingKeys = new Set(getAllEntries(existing).map(dedupeKey));
   const additions: Entry[] = [];
+  const ignoredRows: ImportIssue[] = [];
+  const duplicateRows: ImportIssue[] = [];
+  const progress: ImportProgress = { current: 0, detected: rows.length, duplicates: 0, ignored: 0, imported: 0, total: rows.length };
 
-  for (const entry of validEntries) {
-    const key = dedupeKey(entry);
-    if (existingKeys.has(key)) continue;
-    existingKeys.add(key);
-    additions.push(entry);
+  onProgress?.(progress);
+  for (const [index, row] of rows.entries()) {
+    const rowNumber = index + 2;
+    const parsed = parseRow(row, rowNumber);
+    progress.current = index + 1;
+
+    if (parsed.issue) {
+      ignoredRows.push(parsed.issue);
+      progress.ignored += 1;
+    } else if (parsed.entry) {
+      const key = dedupeKey(parsed.entry);
+      if (existingKeys.has(key)) {
+        const issue = makeIssue(row, rowNumber, "Duplicate entry (date + type + odometer already exists)");
+        duplicateRows.push(issue);
+        progress.duplicates += 1;
+      } else {
+        existingKeys.add(key);
+        additions.push(parsed.entry);
+        progress.imported += 1;
+      }
+    }
+
+    onProgress?.({ ...progress });
+    await delay(8);
   }
 
-  const nextData: PersistedData = {
-    ...existing,
-    expenses: byDateDesc([...existing.expenses, ...additions.filter((entry): entry is ExpenseLog => entry.type === "expense")]),
-    fuelLogs: byDateDesc([...existing.fuelLogs, ...additions.filter((entry): entry is FuelLog => entry.type === "fuel")]),
-    notes: byDateDesc([...existing.notes, ...additions.filter((entry): entry is NoteLog => entry.type === "note")]),
-    oilChanges: byDateDesc([...existing.oilChanges, ...additions.filter((entry): entry is OilChange => entry.type === "oil_change")]),
-  };
+  if (additions.length) {
+    const nextData: PersistedData = {
+      ...existing,
+      expenses: byDateDesc([...existing.expenses, ...additions.filter((entry): entry is ExpenseLog => entry.type === "expense")]),
+      fuelLogs: byDateDesc([...existing.fuelLogs, ...additions.filter((entry): entry is FuelLog => entry.type === "fuel")]),
+      notes: byDateDesc([...existing.notes, ...additions.filter((entry): entry is NoteLog => entry.type === "note")]),
+      oilChanges: byDateDesc([...existing.oilChanges, ...additions.filter((entry): entry is OilChange => entry.type === "oil_change")]),
+    };
+    await persistData(nextData);
+  }
 
-  await persistData(nextData);
-  return { added: additions.length, skipped: skippedInvalid + (validEntries.length - additions.length), validRows: validEntries.length };
+  return { ...progress, duplicateRows, ignoredRows, validRows: additions.length + duplicateRows.length };
 }
 
 export async function exportWorkbook() {
@@ -72,17 +120,30 @@ export async function exportWorkbook() {
   const worksheet = XLSX.utils.aoa_to_sheet(rows);
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
+  await shareWorkbook(workbook, `farazio_moto_${today()}.xlsx`);
+  return { exported: true as const };
+}
+
+export async function exportIgnoredRows(rows: ImportIssue[]) {
+  const worksheet = XLSX.utils.aoa_to_sheet([
+    [...ignoredHeaders],
+    ...rows.map((row) => [row.rowNumber, row.date || undefined, row.type || undefined, row.odometer || undefined, row.reason]),
+  ]);
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, worksheet, "ignored_rows");
+  await shareWorkbook(workbook, `farazio_moto_ignored_${today()}.xlsx`);
+}
+
+async function shareWorkbook(workbook: XLSX.WorkBook, filename: string) {
   const base64 = XLSX.write(workbook, { bookType: "xlsx", type: "base64" });
   const outputDirectory = FileSystem.cacheDirectory || FileSystem.documentDirectory;
   if (!outputDirectory) throw new Error("Export failed. Please try again.");
-  const fileUri = `${outputDirectory}farazio_moto_${today()}.xlsx`;
-
+  const fileUri = `${outputDirectory}${filename}`;
   await FileSystem.writeAsStringAsync(fileUri, base64, { encoding: FileSystem.EncodingType.Base64 });
   await Sharing.shareAsync(fileUri, {
     mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     UTI: "org.openxmlformats.spreadsheetml.sheet",
   });
-  return { exported: true as const };
 }
 
 async function readPersistedData(): Promise<PersistedData> {
@@ -112,7 +173,7 @@ async function persistData(data: PersistedData) {
   useBikeStore.setState(payload);
 }
 
-function parseRow(row: unknown[]): Entry | undefined {
+function parseRow(row: unknown[], rowNumber: number): ParsedRow {
   const date = cell(row[0]);
   const type = cell(row[1]);
   const odometer = numberCell(row[2]);
@@ -123,47 +184,67 @@ function parseRow(row: unknown[]): Entry | undefined {
   const expenseCategory = cell(row[7]);
   const notes = cell(row[8]);
 
-  if (!isValidDate(date) || !isEntryType(type)) return undefined;
+  if (!isValidDate(date)) return { issue: makeIssue(row, rowNumber, "Invalid or missing date (expected YYYY-MM-DD)") };
+  if (!isEntryType(type)) return { issue: makeIssue(row, rowNumber, "Missing or invalid type (expected fuel / oil_change / expense / note)") };
 
   const base = { date, id: makeId(), loggedAt: undefined };
   if (type === "fuel") {
-    if (!odometer || !pricePerLitre || !litresFilled) return undefined;
+    if (!odometer) return { issue: makeIssue(row, rowNumber, "Missing odometer value") };
+    if (!pricePerLitre) return { issue: makeIssue(row, rowNumber, "Price per litre missing or non-numeric") };
+    if (!litresFilled) return { issue: makeIssue(row, rowNumber, "Litres filled missing or non-numeric") };
     return {
-      ...base,
-      litres: litresFilled,
-      odometerKm: Math.trunc(odometer),
-      pricePerLitre,
-      totalCost: Math.trunc(totalCost || pricePerLitre * litresFilled),
-      type,
+      entry: {
+        ...base,
+        litres: litresFilled,
+        odometerKm: Math.trunc(odometer),
+        pricePerLitre,
+        totalCost: Math.trunc(totalCost || pricePerLitre * litresFilled),
+        type,
+      },
     };
   }
   if (type === "oil_change") {
-    if (!odometer || !oilBrand) return undefined;
+    if (!odometer) return { issue: makeIssue(row, rowNumber, "Missing odometer value") };
     return {
-      ...base,
-      odometerKm: Math.trunc(odometer),
-      oilBrand: oilBrand || undefined,
-      notes: notes || undefined,
-      type,
+      entry: {
+        ...base,
+        odometerKm: Math.trunc(odometer),
+        oilBrand: oilBrand || undefined,
+        notes: notes || undefined,
+        type,
+      },
     };
   }
   if (type === "expense") {
-    if (!odometer || !totalCost || !isExpenseCategory(expenseCategory)) return undefined;
+    if (!odometer) return { issue: makeIssue(row, rowNumber, "Missing odometer value") };
     return {
-      ...base,
-      amount: Math.trunc(totalCost),
-      category: expenseCategory,
-      odometerKm: Math.trunc(odometer),
-      notes: notes || undefined,
-      type,
+      entry: {
+        ...base,
+        amount: Math.trunc(totalCost || 0),
+        category: isExpenseCategory(expenseCategory) ? expenseCategory : "Other",
+        odometerKm: Math.trunc(odometer),
+        notes: notes || undefined,
+        type,
+      },
     };
   }
-  if (!notes) return undefined;
   return {
-    ...base,
-    notes: notes || "",
-    odometerKm: odometer ? Math.trunc(odometer) : undefined,
-    type,
+    entry: {
+      ...base,
+      notes: notes || "",
+      odometerKm: odometer ? Math.trunc(odometer) : undefined,
+      type,
+    },
+  };
+}
+
+function makeIssue(row: unknown[], rowNumber: number, reason: ImportReason): ImportIssue {
+  return {
+    date: cell(row[0]),
+    odometer: cell(row[2]),
+    reason,
+    rowNumber,
+    type: cell(row[1]),
   };
 }
 
@@ -211,4 +292,8 @@ function makeId() {
 function today() {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function delay(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
