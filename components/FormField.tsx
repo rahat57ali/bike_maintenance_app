@@ -1,13 +1,13 @@
 import { forwardRef, useState } from "react";
 import { Text, TextInput, TextInputProps, View } from "react-native";
 
-type FormFieldProps = TextInputProps & { label: string; error?: string };
+type FormFieldProps = TextInputProps & { label: string; error?: string; labelGap?: number };
 
-export const FormField = forwardRef<TextInput, FormFieldProps>(({ label, style, editable = true, ...props }, ref) => {
+export const FormField = forwardRef<TextInput, FormFieldProps>(({ label, labelGap = 8, style, editable = true, ...props }, ref) => {
   const [focused, setFocused] = useState(false);
 
   return (
-    <View style={{ gap: 8, opacity: editable ? 1 : 0.65 }}>
+    <View style={{ gap: labelGap, opacity: editable ? 1 : 0.65 }}>
       <Text style={{ color: "rgba(255,255,255,0.5)", fontFamily: "Inter_600SemiBold", fontSize: 11, fontWeight: "700", letterSpacing: 1.1, textTransform: "uppercase" }}>{label}</Text>
       <View
         style={{

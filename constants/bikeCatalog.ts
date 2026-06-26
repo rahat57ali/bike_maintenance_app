@@ -22,16 +22,16 @@ export type BikeModel = {
 
 export const colorHexMap: Record<BikeColor, string> = {
   Red: "#C0392B",
-  Black: "#1A1A1A",
+  Black: "#111111",
   Blue: "#1A5276",
   Silver: "#A8A9AD",
   Grey: "#717D7E",
   Gold: "#D4AC0D",
   Green: "#1E8449",
   Orange: "#CA6F1E",
-  "Metallic Blue": "#1A5276",
-  "Metallic Black": "#1A1A1A",
-  "Matt Dark Gray": "#717D7E",
+  "Metallic Blue": "#2E4A7A",
+  "Metallic Black": "#1C1C1C",
+  "Matt Dark Gray": "#4A4A4A",
   "Matt Orange": "#CA6F1E",
 };
 

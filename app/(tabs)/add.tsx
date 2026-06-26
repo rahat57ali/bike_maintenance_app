@@ -5,6 +5,7 @@ import DateTimePicker, { DateTimePickerEvent } from "@react-native-community/dat
 import { router, useLocalSearchParams } from "expo-router";
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Svg, { Path } from "react-native-svg";
 
 import { DateField } from "@/components/DateField";
 import { FormField } from "@/components/FormField";
@@ -13,6 +14,7 @@ import { theme } from "@/constants/theme";
 import { getTodayDate, useBikeStore } from "@/store/bikeStore";
 
 const EXPENSE_CATEGORIES = ["Parts", "Repair", "Wash", "Tyres", "Other"] as const;
+const compactLabelGap = 4;
 
 export default function AddEntry() {
   const params = useLocalSearchParams<{ odometer?: string; price?: string; litres?: string; tab?: string; category?: string }>();
@@ -45,6 +47,15 @@ export default function AddEntry() {
   const addNote = useBikeStore((state) => state.addNote);
 
   const calculatedFuelTotal = Math.round(Number(price) * Number(litres));
+  const hasOdometer = Number(odometer) > 0;
+  const canSave =
+    mainTab === "note"
+      ? noteContent.trim().length > 0
+      : category === "fuel"
+      ? hasOdometer && Number(price) > 0 && Number(litres) > 0
+      : category === "oil"
+      ? hasOdometer && brand.trim().length > 0
+      : hasOdometer && Number(amount) > 0;
 
   // Refs
   const odometerRef = useRef<TextInput>(null);
@@ -81,6 +92,7 @@ export default function AddEntry() {
   }, [params, mainTab]);
 
   const save = () => {
+    if (!canSave) return;
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
     if (mainTab === "entry") {
@@ -158,7 +170,7 @@ export default function AddEntry() {
   return (
     <SafeAreaView style={{ backgroundColor: theme.colors.background, flex: 1 }}>
       <KeyboardAwareScrollView
-        contentContainerStyle={{ gap: 20, padding: 16, paddingBottom: 120 }}
+        contentContainerStyle={{ gap: 12, paddingHorizontal: 16, paddingBottom: 20, paddingTop: 16 }}
         enableOnAndroid
         extraHeight={140}
         extraScrollHeight={90}
@@ -167,20 +179,20 @@ export default function AddEntry() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View>
-          <Text style={{ color: theme.colors.secondary, fontFamily: "Inter_600SemiBold", fontSize: 10, letterSpacing: 1.1, textTransform: "uppercase" }}>FARAZIO MOTO</Text>
-          <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.display, fontSize: 32, letterSpacing: 1, marginTop: 5 }}>New Record</Text>
+        <View style={{ marginBottom: 0 }}>
+          <Text style={{ color: theme.colors.secondary, fontFamily: "Inter_600SemiBold", fontSize: 10, letterSpacing: 1.1, marginBottom: 4, textTransform: "uppercase" }}>FARAZIO MOTO</Text>
+          <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.display, fontSize: 32, letterSpacing: 1 }}>Log entry</Text>
         </View>
 
         {/* Exactly 2 Tabs: Log Entry vs Add Note */}
-        <View style={{ backgroundColor: theme.colors.surface, borderRadius: 22, flexDirection: "row", padding: 4, borderColor: "rgba(255,255,255,0.06)", borderWidth: 1 }}>
+        <View style={{ backgroundColor: theme.colors.surface, borderColor: "rgba(255,255,255,0.06)", borderRadius: 22, borderWidth: 1, flexDirection: "row", height: 40, padding: 3 }}>
           <Pressable
             onPress={() => setMainTab("entry")}
             style={({ pressed }) => ({
               backgroundColor: mainTab === "entry" ? "#e8d5b0" : pressed ? "rgba(255,255,255,0.06)" : "transparent",
               borderRadius: 22,
               flex: 1,
-              paddingVertical: 12,
+              justifyContent: "center",
               opacity: pressed ? 0.7 : 1,
             })}
           >
@@ -192,7 +204,7 @@ export default function AddEntry() {
               backgroundColor: mainTab === "note" ? "#e8d5b0" : pressed ? "rgba(255,255,255,0.06)" : "transparent",
               borderRadius: 22,
               flex: 1,
-              paddingVertical: 12,
+              justifyContent: "center",
               opacity: pressed ? 0.7 : 1,
             })}
           >
@@ -201,7 +213,7 @@ export default function AddEntry() {
         </View>
 
         {mainTab === "entry" ? (
-          <View style={{ gap: 20 }}>
+          <View style={{ gap: 12 }}>
             <View style={{ flexDirection: "row", gap: 8, justifyContent: "space-between" }}>
               {(["fuel", "oil", "expense"] as const).map((cat) => {
                 const label = cat === "fuel" ? "Fuel Fill" : cat === "oil" ? "Oil Change" : "Expense";
@@ -215,21 +227,22 @@ export default function AddEntry() {
                       borderColor: isSelected ? "transparent" : "rgba(255,255,255,0.06)",
                       borderWidth: 1,
                       borderRadius: 22,
-                      paddingVertical: 10,
+                      height: 32,
                       paddingHorizontal: 12,
                       flex: 1,
                       alignItems: "center",
+                      justifyContent: "center",
                       opacity: pressed ? 0.7 : 1,
                     })}
                   >
-                    <Text style={{ color: isSelected ? "#111111" : "rgba(255,255,255,0.5)", fontFamily: "Inter_600SemiBold", fontSize: 13 }}>{label}</Text>
+                    <Text style={{ color: isSelected ? "#111111" : "rgba(255,255,255,0.5)", fontFamily: "Inter_600SemiBold", fontSize: 12 }}>{label}</Text>
                   </Pressable>
                 );
               })}
             </View>
 
-            <GlassCard style={{ gap: 20 }}>
-              <DateField date={date} onPress={() => setShowDatePicker(true)} />
+            <GlassCard style={{ gap: 10, padding: 12 }}>
+              <DateField date={date} labelGap={compactLabelGap} onPress={() => setShowDatePicker(true)} />
               {showDatePicker && (
                 <DateTimePicker
                   display={Platform.OS === "ios" ? "spinner" : "default"}
@@ -244,6 +257,7 @@ export default function AddEntry() {
                 ref={odometerRef}
                 blurOnSubmit={false}
                 keyboardType="numeric"
+                labelGap={compactLabelGap}
                 label="Current odometer (km)"
                 onChangeText={setOdometer}
                 onSubmitEditing={() => {
@@ -262,6 +276,7 @@ export default function AddEntry() {
                     ref={priceRef}
                     blurOnSubmit={false}
                     keyboardType="decimal-pad"
+                    labelGap={compactLabelGap}
                     label="Price per litre (Rs.)"
                     onChangeText={setPrice}
                     onSubmitEditing={() => litresRef.current?.focus()}
@@ -273,6 +288,7 @@ export default function AddEntry() {
                     ref={litresRef}
                     blurOnSubmit={false}
                     keyboardType="decimal-pad"
+                    labelGap={compactLabelGap}
                     label="Litres filled"
                     onChangeText={setLitres}
                     onSubmitEditing={() => totalRef.current?.focus()}
@@ -283,6 +299,7 @@ export default function AddEntry() {
                   <FormField
                     ref={totalRef}
                     keyboardType="decimal-pad"
+                    labelGap={compactLabelGap}
                     label="Total cost (Rs.)"
                     onChangeText={setTotal}
                     onSubmitEditing={save}
@@ -299,6 +316,7 @@ export default function AddEntry() {
                   <FormField
                     ref={brandRef}
                     blurOnSubmit={false}
+                    labelGap={compactLabelGap}
                     label="Oil brand / type"
                     onChangeText={setBrand}
                     onSubmitEditing={() => notesRef.current?.focus()}
@@ -309,6 +327,7 @@ export default function AddEntry() {
                   <FormField
                     ref={notesRef}
                     blurOnSubmit
+                    labelGap={compactLabelGap}
                     label="Notes (optional)"
                     multiline
                     numberOfLines={3}
@@ -323,7 +342,7 @@ export default function AddEntry() {
 
               {category === "expense" && (
                 <>
-                  <View style={{ gap: 8 }}>
+                  <View style={{ gap: compactLabelGap }}>
                     <Text style={{ color: "rgba(255,255,255,0.5)", fontFamily: "Inter_600SemiBold", fontSize: 11, fontWeight: "700", letterSpacing: 1.1, textTransform: "uppercase" }}>Category</Text>
                     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                       {EXPENSE_CATEGORIES.map((cat) => {
@@ -353,6 +372,7 @@ export default function AddEntry() {
                     ref={amountRef}
                     blurOnSubmit={false}
                     keyboardType="numeric"
+                    labelGap={compactLabelGap}
                     label="Amount (Rs.)"
                     onChangeText={setAmount}
                     onSubmitEditing={() => notesRef.current?.focus()}
@@ -363,6 +383,7 @@ export default function AddEntry() {
                   <FormField
                     ref={notesRef}
                     blurOnSubmit
+                    labelGap={compactLabelGap}
                     label="Notes (optional)"
                     multiline
                     numberOfLines={3}
@@ -376,28 +397,52 @@ export default function AddEntry() {
               )}
             </GlassCard>
 
-            {/* SCAN WITH CAMERA link only under Log Entry tab */}
-            <Pressable
-              onPress={() => router.push("/scanner")}
-              style={({ pressed }) => ({
-                backgroundColor: pressed ? "rgba(255,255,255,0.04)" : "transparent",
-                borderColor: theme.colors.cardBorder,
-                borderRadius: 16,
-                borderStyle: "dashed",
-                borderWidth: 1,
-                opacity: pressed ? 0.7 : 1,
-                padding: 15,
-                minHeight: 44,
-                justifyContent: "center",
-              })}
-            >
-              <Text style={{ color: theme.colors.secondary, fontFamily: "Inter_600SemiBold", fontSize: 11, textAlign: "center", textTransform: "uppercase", letterSpacing: 1.1 }}>SCAN WITH CAMERA</Text>
-            </Pressable>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <Pressable
+                disabled={!canSave}
+                onPress={save}
+                style={({ pressed }) => ({
+                  alignItems: "center",
+                  backgroundColor: "#e8d5b0",
+                  borderRadius: 14,
+                  flex: 1,
+                  flexDirection: "row",
+                  gap: 7,
+                  height: 50,
+                  justifyContent: "center",
+                  opacity: !canSave ? 0.35 : pressed ? 0.7 : 1,
+                  transform: [{ scale: canSave && pressed ? 0.97 : 1 }],
+                })}
+              >
+                <ActionIcon color="#111111" name="save" />
+                <Text style={{ color: "#111111", fontFamily: "Inter_600SemiBold", fontSize: 15, fontWeight: "700" }}>SAVE</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.push("/scanner")}
+                style={({ pressed }) => ({
+                  alignItems: "center",
+                  backgroundColor: pressed ? "rgba(255,255,255,0.04)" : "transparent",
+                  borderColor: theme.colors.cardBorder,
+                  borderRadius: 14,
+                  borderStyle: "dashed",
+                  borderWidth: 1,
+                  flex: 1,
+                  flexDirection: "row",
+                  gap: 7,
+                  height: 50,
+                  justifyContent: "center",
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <ActionIcon color={theme.colors.secondary} name="scan" />
+                <Text style={{ color: theme.colors.secondary, fontFamily: "Inter_600SemiBold", fontSize: 10, letterSpacing: 0.8, textAlign: "center", textTransform: "uppercase" }}>SCAN WITH CAMERA</Text>
+              </Pressable>
+            </View>
           </View>
         ) : (
           /* Add Note Tab */
-          <GlassCard style={{ gap: 20 }}>
-            <DateField date={date} onPress={() => setShowDatePicker(true)} />
+          <GlassCard style={{ gap: 10, padding: 12 }}>
+            <DateField date={date} labelGap={compactLabelGap} onPress={() => setShowDatePicker(true)} />
             {showDatePicker && (
               <DateTimePicker
                 display={Platform.OS === "ios" ? "spinner" : "default"}
@@ -410,6 +455,7 @@ export default function AddEntry() {
             <FormField
               ref={noteContentRef}
               blurOnSubmit={false}
+              labelGap={compactLabelGap}
               label="Note Content"
               multiline
               numberOfLines={6}
@@ -423,6 +469,7 @@ export default function AddEntry() {
             <FormField
               ref={noteOdometerRef}
               keyboardType="numeric"
+              labelGap={compactLabelGap}
               label="Odometer (km, optional)"
               onChangeText={setNoteOdometer}
               onSubmitEditing={save}
@@ -433,22 +480,39 @@ export default function AddEntry() {
           </GlassCard>
         )}
 
-        {/* SAVE ENTRY button styled precisely */}
-        <Pressable
-          onPress={save}
-          style={({ pressed }) => ({
-            backgroundColor: "#e8d5b0",
-            borderRadius: 14,
-            height: 52,
-            justifyContent: "center",
-            alignItems: "center",
-            opacity: pressed ? 0.7 : 1,
-            transform: [{ scale: pressed ? 0.97 : 1 }],
-          })}
-        >
-          <Text style={{ color: "#111111", fontFamily: "Inter_600SemiBold", fontSize: 15, fontWeight: "700" }}>SAVE ENTRY</Text>
-        </Pressable>
+        {mainTab === "note" && (
+          <Pressable
+            disabled={!canSave}
+            onPress={save}
+            style={({ pressed }) => ({
+              alignItems: "center",
+              backgroundColor: "#e8d5b0",
+              borderRadius: 14,
+              flexDirection: "row",
+              gap: 7,
+              height: 50,
+              justifyContent: "center",
+              opacity: !canSave ? 0.35 : pressed ? 0.7 : 1,
+              transform: [{ scale: canSave && pressed ? 0.97 : 1 }],
+            })}
+          >
+            <ActionIcon color="#111111" name="save" />
+            <Text style={{ color: "#111111", fontFamily: "Inter_600SemiBold", fontSize: 15, fontWeight: "700" }}>SAVE</Text>
+          </Pressable>
+        )}
       </KeyboardAwareScrollView>
     </SafeAreaView>
+  );
+}
+
+function ActionIcon({ color, name }: { color: string; name: "save" | "scan" }) {
+  return (
+    <Svg fill="none" height={16} viewBox="0 0 24 24" width={16}>
+      {name === "save" ? (
+        <Path d="M5 4h11l3 3v13H5V4Zm3 0v6h8V4M8 20v-6h8v6" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} />
+      ) : (
+        <Path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 12h8M12 8v8" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} />
+      )}
+    </Svg>
   );
 }

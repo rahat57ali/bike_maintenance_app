@@ -1,12 +1,10 @@
 import { Pressable, Text, View } from "react-native";
-import { router } from "expo-router";
-
 import { GlassCard } from "@/components/GlassCard";
 import { theme } from "@/constants/theme";
 import { Entry } from "@/store/types";
 import { formatCurrency, formatKm, formatShortDate } from "@/utils/formatting";
 
-export function EntryRow({ entry }: { entry: Entry }) {
+export function EntryRow({ entry, onPress }: { entry: Entry; onPress?: (entry: Entry) => void }) {
   let typeChar = "N";
   if (entry.type === "fuel") typeChar = "F";
   else if (entry.type === "oil_change") typeChar = "O";
@@ -14,7 +12,7 @@ export function EntryRow({ entry }: { entry: Entry }) {
 
   return (
     <Pressable
-      onPress={() => router.push({ pathname: "/edit-entry", params: { id: entry.id, type: entry.type } })}
+      onPress={() => onPress?.(entry)}
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}
     >
       <GlassCard style={{ alignItems: "center", flexDirection: "row", gap: 12, marginBottom: 10, padding: 14 }}>
