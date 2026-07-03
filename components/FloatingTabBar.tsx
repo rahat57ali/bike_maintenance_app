@@ -154,13 +154,13 @@ export function FloatingTabBar({ navigation, state }: BottomTabBarProps) {
   return (
     <View pointerEvents="box-none" style={{ alignItems: "center", bottom: theme.layout.dockBottomOffset, left: 0, position: "absolute", right: 0 }}>
       {showOilAlert && (
-        <View style={{ alignItems: "center", backgroundColor: theme.colors.alertSurface, borderColor: "rgba(212,146,60,0.24)", borderRadius: 20, borderWidth: 1, flexDirection: "row", gap: 8, marginBottom: 10, paddingHorizontal: 18, paddingVertical: 8, ...theme.softShadow }}>
+        <View style={{ alignItems: "center", backgroundColor: "rgba(61,40,16,0.80)", borderColor: "rgba(196,136,42,0.25)", borderRadius: 20, borderWidth: 1, flexDirection: "row", gap: 8, marginBottom: 10, paddingHorizontal: 18, paddingVertical: 8 }}>
           <View style={{ backgroundColor: theme.colors.alertText, borderRadius: 4, height: 7, width: 7 }} />
           <Text style={{ color: theme.colors.alertText, fontFamily: theme.fonts.semibold, fontSize: 13 }}>Oil change due soon</Text>
         </View>
       )}
 
-      <View style={{ alignItems: "center", alignSelf: "center", backgroundColor: "#141414", borderColor: "rgba(255,255,255,0.10)", borderRadius: 28, borderWidth: 1, flexDirection: "row", gap: 2, height: theme.layout.dockHeight, justifyContent: "center", padding: 5, shadowColor: "#000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.6, shadowRadius: 20, width: 294 }}>
+      <View style={{ alignItems: "center", alignSelf: "center", backgroundColor: "rgba(16,16,16,0.95)", borderColor: "rgba(255,255,255,0.10)", borderRadius: 28, borderWidth: 1, flexDirection: "row", gap: 2, height: theme.layout.dockHeight, justifyContent: "center", padding: 5, width: 294 }}>
         {state.routes.map((route, index) => {
           const focused = state.index === index;
           const label = labels[route.name] ?? route.name;
@@ -241,7 +241,7 @@ function DevToolsSheet({
   return (
     <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
       <View style={{ backgroundColor: "rgba(0,0,0,0.6)", flex: 1, justifyContent: "flex-end" }}>
-        <View style={{ backgroundColor: "#0F0F0F", borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: "hidden" }}>
+        <View style={{ backgroundColor: "rgba(12,12,12,0.92)", borderTopColor: "rgba(255,255,255,0.10)", borderTopWidth: 1, borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: "hidden" }}>
           <View style={{ alignSelf: "center", backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 2, height: 4, marginBottom: 12, marginTop: 12, width: 40 }} />
           <View style={{ borderBottomColor: "rgba(255,255,255,0.06)", borderBottomWidth: 1, paddingBottom: 16, paddingHorizontal: 20 }}>
             <View style={{ alignItems: "center", flexDirection: "row", justifyContent: "space-between" }}>
@@ -350,7 +350,7 @@ function ImportStatPill({ label, value, valueColor }: { label: string; value: nu
 
 function ResultStatCard({ label, value, valueColor }: { label: string; value: number; valueColor: string }) {
   return (
-    <View style={{ backgroundColor: "#181818", borderColor: "rgba(255,255,255,0.08)", borderRadius: 12, borderWidth: 1, flex: 1, minWidth: "48%", padding: 12 }}>
+    <View style={{ ...theme.styles.glassCard, borderRadius: 12, flex: 1, minWidth: "48%", padding: 12 }}>
       <Text style={{ color: valueColor, fontFamily: theme.fonts.semibold, fontSize: 24 }}>{value}</Text>
       <Text style={{ color: "rgba(255,255,255,0.4)", fontFamily: theme.fonts.regular, fontSize: 11, marginTop: 2 }}>{label}</Text>
     </View>
@@ -412,10 +412,8 @@ function DevToolsActionCard({ disabled, icon, onPress, subtitle, title }: { disa
       onPress={onPress}
       style={({ pressed }) => ({
         alignItems: "center",
-        backgroundColor: "#181818",
-        borderColor: "rgba(255,255,255,0.08)",
+        ...theme.styles.glassCard,
         borderRadius: 14,
-        borderWidth: 1,
         flexDirection: "row",
         gap: 12,
         opacity: disabled ? 0.5 : pressed ? 0.78 : 1,
@@ -452,7 +450,7 @@ function DevToolsIcon({ name }: { name: "download" | "upload" }) {
 
 function DevToolsToast({ message }: { message: string }) {
   return (
-    <View pointerEvents="none" style={{ backgroundColor: "#181818", borderLeftColor: "#e8d5b0", borderLeftWidth: 3, borderRadius: 8, bottom: 82, left: 20, paddingHorizontal: 14, paddingVertical: 12, position: "absolute", right: 20 }}>
+    <View pointerEvents="none" style={{ ...theme.styles.glassCard, borderLeftColor: "#e8d5b0", borderLeftWidth: 3, borderRadius: 8, bottom: 82, left: 20, paddingHorizontal: 14, paddingVertical: 12, position: "absolute", right: 20 }}>
       <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.regular, fontSize: 13 }}>{message}</Text>
     </View>
   );

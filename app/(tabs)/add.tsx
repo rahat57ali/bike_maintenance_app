@@ -10,6 +10,7 @@ import Svg, { Path } from "react-native-svg";
 import { DateField } from "@/components/DateField";
 import { FormField } from "@/components/FormField";
 import { GlassCard } from "@/components/GlassCard";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { theme } from "@/constants/theme";
 import { getTodayDate, useBikeStore } from "@/store/bikeStore";
 
@@ -169,6 +170,7 @@ export default function AddEntry() {
 
   return (
     <SafeAreaView style={{ backgroundColor: theme.colors.background, flex: 1 }}>
+      <ScreenBackground />
       <KeyboardAwareScrollView
         contentContainerStyle={{ gap: 12, paddingHorizontal: 16, paddingBottom: 20, paddingTop: 16 }}
         enableOnAndroid
@@ -185,7 +187,7 @@ export default function AddEntry() {
         </View>
 
         {/* Exactly 2 Tabs: Log Entry vs Add Note */}
-        <View style={{ backgroundColor: theme.colors.surface, borderColor: "rgba(255,255,255,0.06)", borderRadius: 22, borderWidth: 1, flexDirection: "row", height: 40, padding: 3 }}>
+        <View style={{ ...theme.styles.glassCard, borderRadius: 22, flexDirection: "row", height: 40, padding: 3 }}>
           <Pressable
             onPress={() => setMainTab("entry")}
             style={({ pressed }) => ({
@@ -223,8 +225,8 @@ export default function AddEntry() {
                     key={cat}
                     onPress={() => setCategory(cat)}
                     style={({ pressed }) => ({
-                      backgroundColor: isSelected ? "#e8d5b0" : "rgba(255,255,255,0.06)",
-                      borderColor: isSelected ? "transparent" : "rgba(255,255,255,0.06)",
+                      backgroundColor: isSelected ? "#e8d5b0" : "rgba(255,255,255,0.04)",
+                      borderColor: isSelected ? "transparent" : "rgba(255,255,255,0.10)",
                       borderWidth: 1,
                       borderRadius: 22,
                       height: 32,

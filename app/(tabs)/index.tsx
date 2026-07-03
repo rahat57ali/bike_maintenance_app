@@ -1,4 +1,4 @@
-// QA pass — Aligned screen layout spacing, fixed stats card heights to be identical, added support for displaying recent expenses and notes, verified tap targets and typography.
+// QA pass — Aligned screen layout spacing, fixed stats card heights to be identical, added support for displaying recent expenses and notes, verified tap targets and typography. Glass surface treatment applied.
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -7,6 +7,7 @@ import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from "react-na
 
 import { BrandMark } from "@/components/BrandHeader";
 import { GlassCard } from "@/components/GlassCard";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { getBikeImage } from "@/constants/bikeImageMap";
 import { theme } from "@/constants/theme";
 import { useBikeStore } from "@/store/bikeStore";
@@ -50,8 +51,9 @@ export default function Dashboard() {
 
   return (
     <SafeAreaView style={{ backgroundColor: theme.colors.background, flex: 1 }}>
+      <ScreenBackground />
       <ScrollView contentContainerStyle={{ paddingBottom: 110 }} showsVerticalScrollIndicator={false}>
-        <View style={{ minHeight: 316 }}>
+        <View style={{ minHeight: 280 }}>
           <View style={{ alignItems: "center", flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingTop: 12 }}>
             <BrandMark size={44} />
             <View style={{ flex: 1 }}>
@@ -61,10 +63,8 @@ export default function Dashboard() {
             <Pressable
               onPress={() => router.push("/garage")}
               style={({ pressed }) => ({
-                backgroundColor: pressed ? theme.colors.elevated : theme.colors.surface,
-                borderColor: theme.colors.cardBorder,
+                ...theme.styles.glassCard,
                 borderRadius: 18,
-                borderWidth: 1,
                 opacity: pressed ? 0.7 : 1,
                 paddingHorizontal: 13,
                 paddingVertical: 9,
@@ -78,12 +78,12 @@ export default function Dashboard() {
             </Pressable>
           </View>
 
-          <View style={{ height: 250, marginTop: 2, overflow: "hidden" }}>
-            <Text style={{ color: "rgba(255,255,255,0.04)", fontFamily: theme.fonts.display, fontSize: 88, left: 14, letterSpacing: 2, lineHeight: 94, position: "absolute", top: 28 }}>{heroWatermark}</Text>
+          <View style={{ height: 200, marginTop: 10, overflow: "visible", position: "relative" }}>
+            <Text style={{ color: "rgba(255,255,255,0.03)", fontFamily: theme.fonts.display, fontSize: 88, left: 16, letterSpacing: 2, lineHeight: 94, position: "absolute", top: 10 }}>{heroWatermark}</Text>
             <GroundGlow />
-            <Image resizeMode="contain" source={bikeImage} style={{ height: 232, left: -54, position: "absolute", top: 8, width: "128%" }} />
-            <LinearGradient colors={["transparent", theme.colors.background]} end={{ x: 1, y: 0 }} start={{ x: 0.75, y: 0 }} style={{ bottom: 14, position: "absolute", right: 0, top: 0, width: 110 }} />
-            <LinearGradient colors={["transparent", theme.colors.background]} style={{ bottom: 0, height: 78, left: 0, position: "absolute", right: 0 }} />
+            <Image resizeMode="contain" source={bikeImage} style={{ height: 180, position: "absolute", right: -20, top: 10, width: "90%" }} />
+            <LinearGradient colors={["transparent", theme.colors.background]} end={{ x: 1, y: 0 }} start={{ x: 0.75, y: 0 }} style={{ bottom: 0, position: "absolute", right: 0, top: 0, width: 60 }} />
+            <LinearGradient colors={["transparent", theme.colors.background]} style={{ bottom: 0, height: 40, left: 0, position: "absolute", right: 0 }} />
           </View>
         </View>
 
@@ -225,9 +225,9 @@ function GroundGlow() {
 
 function StatusCard({ filledSegments, state }: { filledSegments: number; state: ServiceState }) {
   return (
-    <View style={{ backgroundColor: theme.colors.surface, borderColor: state.borderColor, borderRadius: 16, borderWidth: 1, gap: 8, paddingHorizontal: 16, paddingVertical: 15, ...theme.softShadow }}>
-      <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.display, fontSize: 28, letterSpacing: 1.5, lineHeight: 30 }}>{state.status}</Text>
-      <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 13, lineHeight: 18 }}>{state.subtitle}</Text>
+    <View style={{ ...theme.styles.glassCard, borderColor: state.borderColor, borderRadius: 16, borderWidth: 1, gap: 8, padding: 16 }}>
+      <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.display, fontSize: 26, letterSpacing: 1, lineHeight: 28 }}>{state.status}</Text>
+      <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 13, lineHeight: 18 }}>{state.subtitle}</Text>
       <View style={{ alignItems: "center", flexDirection: "row", gap: 10, marginTop: 4 }}>
         <View style={{ flex: 1, flexDirection: "row", gap: 3 }}>
           {Array.from({ length: 10 }).map((_, index) => (
@@ -258,7 +258,7 @@ function Metric({
   const efficiencyFill = Math.max(0, Math.min(1, (efficiency ?? 0) / 60));
 
   return (
-    <View style={{ backgroundColor: featured ? theme.colors.elevated : theme.colors.surface, borderColor: featured ? theme.colors.cardBorderStrong : theme.colors.cardBorder, borderRadius: 16, borderWidth: 1, flex: 1, height: 124, justifyContent: "space-between", padding: 12, ...theme.softShadow }}>
+    <View style={{ ...(featured ? theme.styles.glassElevatedCard : theme.styles.glassCard), borderRadius: 16, flex: 1, height: 124, justifyContent: "space-between", padding: 12 }}>
       <Text style={{ color: theme.colors.secondary, fontFamily: "Inter_600SemiBold", fontSize: 10, textAlign: "center", textTransform: "uppercase", letterSpacing: 1.0 }}>{label}</Text>
       <View style={{ gap: efficiency ? 5 : 0 }}>
         {sublabel && <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.light, fontSize: 9, textAlign: "center" }}>{sublabel}</Text>}
@@ -291,10 +291,8 @@ function QuickActions() {
           onPress={() => router.push({ pathname: "/add", params: action.params })}
           style={({ pressed }) => ({
             alignItems: "center",
-            backgroundColor: "rgba(255,255,255,0.05)",
-            borderColor: "rgba(255,255,255,0.06)",
+            ...theme.styles.glassCard,
             borderRadius: 14,
-            borderWidth: 1,
             flex: 1,
             gap: 7,
             opacity: pressed ? 0.7 : 1,

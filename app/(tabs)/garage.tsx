@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { BrandLockup } from "@/components/BrandHeader";
 import { FormField } from "@/components/FormField";
 import { GlassCard } from "@/components/GlassCard";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { bikeCatalog, bikeCompanies, BikeColor, BikeCompany, BikeModel, colorHexMap } from "@/constants/bikeCatalog";
 import { getAvailableBikeColors, getBikeImage } from "@/constants/bikeImageMap";
 import { theme } from "@/constants/theme";
@@ -93,6 +94,7 @@ export default function Profile() {
 
   return (
     <SafeAreaView style={{ backgroundColor: theme.colors.background, flex: 1 }}>
+      <ScreenBackground />
       <KeyboardAwareScrollView
         contentContainerStyle={{ gap: 14, padding: 16, paddingBottom: 120 }}
         enableOnAndroid
@@ -107,9 +109,9 @@ export default function Profile() {
           <Text style={{ color: theme.colors.secondary, fontFamily: "Inter_600SemiBold", fontSize: 10, letterSpacing: 1.1, textTransform: "uppercase" }}>MY BIKE</Text>
         </View>
 
-        <GlassCard style={{ flexDirection: "row", gap: 18, minHeight: 170 }}>
-          <View style={{ alignItems: "center", flex: 1, justifyContent: "center", overflow: "hidden" }}>
-            <Image resizeMode="contain" source={bikeImage} style={{ height: 118, width: "125%" }} />
+        <GlassCard style={{ flexDirection: "row", gap: 18, minHeight: 180 }}>
+          <View style={{ alignItems: "center", flex: 1.1, justifyContent: "center", overflow: "visible" }}>
+            <Image resizeMode="contain" source={bikeImage} style={{ height: 134, width: "140%" }} />
           </View>
           <View style={{ flex: 1.3, justifyContent: "center" }}>
             <Text style={{ color: theme.colors.text, fontFamily: theme.fonts.semibold, fontSize: 22, letterSpacing: -0.5 }}>{profile.name}</Text>
@@ -212,10 +214,9 @@ export default function Profile() {
                     key={company}
                     onPress={() => selectModalCompany(company)}
                     style={({ pressed }) => ({
-                      backgroundColor: "#181818",
-                      borderColor: company === profile.company ? "#e8d5b0" : "rgba(255,255,255,0.08)",
+                      ...theme.styles.glassCard,
+                      borderColor: company === profile.company ? "#e8d5b0" : undefined,
                       borderRadius: 18,
-                      borderWidth: 1,
                       gap: 14,
                       opacity: pressed ? 0.78 : 1,
                       overflow: "hidden",

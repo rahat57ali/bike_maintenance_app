@@ -8,6 +8,7 @@ import { EntryRow } from "@/components/EntryRow";
 import { FormField } from "@/components/FormField";
 import { GlassCard } from "@/components/GlassCard";
 import { PriceTrendChart } from "@/components/PriceTrendChart";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { theme } from "@/constants/theme";
 import { useBikeStore } from "@/store/bikeStore";
 import { Entry, ExpenseLog } from "@/store/types";
@@ -189,6 +190,7 @@ export default function History() {
 
   return (
     <SafeAreaView style={{ backgroundColor: theme.colors.background, flex: 1 }}>
+      <ScreenBackground />
       <ScrollView contentContainerStyle={{ gap: 14, padding: 16, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         <View>
           <Text style={{ color: theme.colors.secondary, fontFamily: "Inter_600SemiBold", fontSize: 10, letterSpacing: 1.1, textTransform: "uppercase" }}>SERVICE LOG</Text>
@@ -197,7 +199,7 @@ export default function History() {
 
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {filters.map((item) => (
-            <Pressable key={item} onPress={() => setFilter(item)} style={({ pressed }) => ({ backgroundColor: filter === item ? theme.colors.chrome : pressed ? theme.colors.elevated : theme.colors.surface, borderColor: filter === item ? "transparent" : theme.colors.cardBorder, borderRadius: theme.radii.pill, borderWidth: 1, justifyContent: "center", marginBottom: 4, minHeight: 38, opacity: pressed ? 0.7 : 1, paddingHorizontal: 12, paddingVertical: 8 })}>
+            <Pressable key={item} onPress={() => setFilter(item)} style={({ pressed }) => ({ backgroundColor: filter === item ? theme.colors.chrome : "rgba(255,255,255,0.04)", borderColor: filter === item ? "transparent" : "rgba(255,255,255,0.10)", borderRadius: theme.radii.pill, borderWidth: 1, justifyContent: "center", marginBottom: 4, minHeight: 38, opacity: pressed ? 0.7 : 1, paddingHorizontal: 12, paddingVertical: 8 })}>
               <Text style={{ color: filter === item ? "#000" : theme.colors.secondary, fontFamily: "Inter_600SemiBold", fontSize: 11 }}>{filterLabels[item]}</Text>
             </Pressable>
           ))}
@@ -222,7 +224,7 @@ export default function History() {
 
       <Modal animationType="slide" transparent visible={Boolean(editingEntry)} onRequestClose={closeEditModal}>
         <View style={{ backgroundColor: "rgba(0,0,0,0.6)", flex: 1, justifyContent: "flex-end" }}>
-          <View style={{ backgroundColor: "#111111", borderTopLeftRadius: 20, borderTopRightRadius: 20, height: "85%", overflow: "hidden" }}>
+          <View style={{ backgroundColor: "rgba(12,12,12,0.92)", borderTopColor: "rgba(255,255,255,0.10)", borderTopWidth: 1, borderTopLeftRadius: 20, borderTopRightRadius: 20, height: "85%", overflow: "hidden" }}>
             <View style={{ alignSelf: "center", backgroundColor: "rgba(255,255,255,0.15)", borderRadius: 2, height: 4, marginBottom: 12, marginTop: 12, width: 40 }} />
             <View style={{ alignItems: "center", borderBottomColor: "rgba(255,255,255,0.06)", borderBottomWidth: 1, flexDirection: "row", justifyContent: "space-between", paddingBottom: 12, paddingHorizontal: 20 }}>
               <Text style={{ color: "#FFFFFF", fontFamily: theme.fonts.display, fontSize: 22, letterSpacing: 1 }}>Edit Entry</Text>

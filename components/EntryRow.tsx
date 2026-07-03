@@ -16,7 +16,7 @@ export function EntryRow({ entry, onPress }: { entry: Entry; onPress?: (entry: E
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}
     >
       <GlassCard style={{ alignItems: "center", flexDirection: "row", gap: 12, marginBottom: 10, padding: 14 }}>
-        <View style={{ alignItems: "center", backgroundColor: theme.colors.elevated, borderColor: theme.colors.cardBorder, borderRadius: 16, borderWidth: 1, height: 34, justifyContent: "center", width: 34 }}>
+        <View style={{ alignItems: "center", ...theme.styles.glassElevatedCard, borderRadius: 16, height: 34, justifyContent: "center", width: 34 }}>
           <Text style={{ color: theme.colors.text, fontFamily: "Inter_600SemiBold", fontSize: 11 }}>{typeChar}</Text>
         </View>
         <View style={{ flex: 1, gap: 2 }}>

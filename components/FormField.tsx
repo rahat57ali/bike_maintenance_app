@@ -1,5 +1,6 @@
 import { forwardRef, useState } from "react";
 import { Text, TextInput, TextInputProps, View } from "react-native";
+import { theme } from "@/constants/theme";
 
 type FormFieldProps = TextInputProps & { label: string; error?: string; labelGap?: number };
 
@@ -11,10 +12,9 @@ export const FormField = forwardRef<TextInput, FormFieldProps>(({ label, labelGa
       <Text style={{ color: "rgba(255,255,255,0.5)", fontFamily: "Inter_600SemiBold", fontSize: 11, fontWeight: "700", letterSpacing: 1.1, textTransform: "uppercase" }}>{label}</Text>
       <View
         style={{
-          backgroundColor: "#1A1A1A",
+          ...theme.styles.glassInput,
           borderColor: focused ? "rgba(232,213,176,0.4)" : "rgba(255,255,255,0.08)",
           borderRadius: 12,
-          borderWidth: 1,
           minHeight: props.multiline ? 120 : 48,
           paddingHorizontal: 16,
           paddingVertical: props.multiline ? 14 : 0,

@@ -8,11 +8,8 @@ export function GlassCard({ children, style, ...props }: PropsWithChildren<ViewP
     <View
       style={[
         {
-          backgroundColor: theme.colors.card,
-          borderColor: theme.colors.cardBorder,
+          ...theme.styles.glassCard,
           borderRadius: theme.radii.card,
-          borderWidth: 1,
-          ...theme.softShadow,
           overflow: "hidden",
           padding: theme.spacing.lg,
         },

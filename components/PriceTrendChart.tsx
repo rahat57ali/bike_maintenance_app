@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import Svg, { Circle, G, Line, Polyline, Text as SvgText } from "react-native-svg";
 
 import { theme } from "@/constants/theme";
@@ -128,43 +128,72 @@ function LineChart({
   title: string;
   yLabelFormatter: (value: number) => string;
 }) {
-  const chartWidth = 320;
   const chartHeight = 182;
-  const left = 42;
-  const right = 14;
-  const top = 34;
-  const bottom = 42;
-  const plotWidth = chartWidth - left - right;
-  const plotHeight = chartHeight - top - bottom;
+  const leftPadding = 42;
+  const rightPadding = 14;
+  const topPadding = 34;
+  const bottomPadding = 42;
+  
   const values = points.map((point) => point.value);
   const min = values.length ? Math.min(...values) : 0;
   const max = values.length ? Math.max(...values) : 0;
   const range = Math.max(max - min, 1);
+
+  // We render the points dynamically. Using 45px spacing fits 6-7 points comfortably on modern screens.
+  const pointWidth = 45;
+  const plotWidth = Math.max(260, points.length * pointWidth);
+  const scrollableWidth = plotWidth + leftPadding + rightPadding;
+  const plotHeight = chartHeight - topPadding - bottomPadding;
+
   const coords = points.map((point, index) => {
-    const x = points.length === 1 ? left + plotWidth / 2 : left + (index / (points.length - 1)) * plotWidth;
-    const y = top + plotHeight - ((point.value - min) / range) * plotHeight;
+    const x = points.length === 1 
+      ? leftPadding + plotWidth / 2 
+      : leftPadding + (index / (points.length - 1)) * plotWidth;
+    const y = topPadding + plotHeight - ((point.value - min) / range) * plotHeight;
     return { ...point, x, y };
   });
   const polyline = coords.map((point) => `${point.x},${point.y}`).join(" ");
 
   return (
-    <View style={{ backgroundColor: "#181818", borderColor: "rgba(255,255,255,0.06)", borderRadius: 16, borderWidth: 1, gap: 12, padding: 12 }}>
+    <View style={{ ...theme.styles.glassCard, borderRadius: 16, gap: 12, padding: 12 }}>
       <Text style={{ color: theme.colors.secondary, fontFamily: theme.fonts.regular, fontSize: 9, letterSpacing: 2.5 }}>{title}</Text>
+      
       {points.length ? (
-        <Svg height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`} width="100%">
-          <Line x1={left} x2={chartWidth - right} y1={top} y2={top} stroke="rgba(255,255,255,0.08)" strokeWidth={0.7} />
-          <Line x1={left} x2={chartWidth - right} y1={top + plotHeight} y2={top + plotHeight} stroke="rgba(255,255,255,0.08)" strokeWidth={0.7} />
-          <SvgText fill="rgba(255,255,255,0.5)" fontSize={9} textAnchor="start" x={0} y={top + 3}>{yLabelFormatter(max)}</SvgText>
-          <SvgText fill="rgba(255,255,255,0.5)" fontSize={9} textAnchor="start" x={0} y={top + plotHeight + 3}>{yLabelFormatter(min)}</SvgText>
-          {coords.length > 1 && <Polyline points={polyline} fill="none" stroke="#e8d5b0" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} />}
-          {coords.map((point) => (
-            <G key={`${point.date}-${point.value}-${point.x}`}>
-              <SvgText fill="#FFFFFF" fontSize={9} fontWeight="600" textAnchor="middle" x={point.x} y={Math.max(10, point.y - 10)}>{point.label}</SvgText>
-              <Circle cx={point.x} cy={point.y} fill="#e8d5b0" r={3.8} />
-              <SvgText fill="rgba(255,255,255,0.5)" fontSize={9} textAnchor="middle" x={point.x} y={chartHeight - 12}>{formatChartDate(point.date)}</SvgText>
-            </G>
-          ))}
-        </Svg>
+        <View style={{ position: "relative", height: chartHeight }}>
+          {/* Fixed Y Axis labels */}
+          <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: leftPadding, justifyContent: "space-between", zIndex: 10, paddingVertical: topPadding - 10 }}>
+            <Text style={{ color: "rgba(255,255,255,0.5)", fontSize: 9, fontFamily: "Inter_600SemiBold" }}>{yLabelFormatter(max)}</Text>
+            <Text style={{ color: "rgba(255,255,255,0.5)", fontSize: 9, fontFamily: "Inter_600SemiBold" }}>{yLabelFormatter(min)}</Text>
+          </View>
+
+          {/* Scrollable Graph */}
+          <View style={{ flex: 1, marginLeft: leftPadding }}>
+            <ScrollView
+              ref={(ref) => {
+                if (ref) {
+                  // Delay slightly to ensure layout completes
+                  setTimeout(() => ref.scrollToEnd({ animated: false }), 50);
+                }
+              }}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingRight: rightPadding }}
+            >
+              <Svg height={chartHeight} width={scrollableWidth}>
+                <Line x1={leftPadding} x2={scrollableWidth - rightPadding} y1={topPadding} y2={topPadding} stroke="rgba(255,255,255,0.08)" strokeWidth={0.7} />
+                <Line x1={leftPadding} x2={scrollableWidth - rightPadding} y1={topPadding + plotHeight} y2={topPadding + plotHeight} stroke="rgba(255,255,255,0.08)" strokeWidth={0.7} />
+                {coords.length > 1 && <Polyline points={polyline} fill="none" stroke="#e8d5b0" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} />}
+                {coords.map((point) => (
+                  <G key={`${point.date}-${point.value}-${point.x}`}>
+                    <SvgText fill="#FFFFFF" fontSize={9} fontWeight="600" textAnchor="middle" x={point.x} y={Math.max(10, point.y - 10)}>{point.label}</SvgText>
+                    <Circle cx={point.x} cy={point.y} fill="#e8d5b0" r={3.8} />
+                    <SvgText fill="rgba(255,255,255,0.5)" fontSize={9} textAnchor="middle" x={point.x} y={chartHeight - 12}>{formatChartDate(point.date)}</SvgText>
+                  </G>
+                ))}
+              </Svg>
+            </ScrollView>
+          </View>
+        </View>
       ) : (
         <Text style={{ color: theme.colors.muted, fontFamily: theme.fonts.light, paddingVertical: 48, textAlign: "center" }}>{emptyText}</Text>
       )}
